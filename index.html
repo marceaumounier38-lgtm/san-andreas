@@ -194,6 +194,24 @@
   .coche { display: flex; align-items: center; gap: 10px; margin-top: 18px; text-align: left; font-size: 18px; }
   .coche input { width: 22px; height: 22px; }
   .bas button { min-width: 0; }
+
+  /* ===== MINI-JEUX ===== */
+  .plein { position: fixed; inset: 0; z-index: 55; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+    background: linear-gradient(180deg, var(--pourpre), var(--nuit)); }
+  .w-haut { width: 100%; max-width: 430px; display: flex; justify-content: space-between; align-items: center; }
+  .w-haut h2 { font: 700 26px "Barlow", sans-serif; }
+  #w-msg { min-height: 52px; margin-top: 12px; text-align: center; font-size: 18px; font-weight: 700; max-width: 380px; }
+  #w-grille { width: min(320px, 86vw); display: grid; gap: 6px; margin: 8px 0; }
+  .wligne { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .wcase { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid rgba(245,233,200,.45); border-radius: 6px; font: 700 28px "Barlow", sans-serif; }
+  #w-clavier { width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 14px; }
+  .wrang { display: flex; gap: 5px; justify-content: center; }
+  .touche { flex: 1; min-width: 0; padding: 14px 0; border: 0; border-radius: 6px; background: rgba(245,233,200,.22); color: var(--creme); font: 700 17px "Barlow", sans-serif; cursor: pointer; }
+  .touche.large { flex: 1.6; }
+  .wcase.w2, .touche.w2 { background: #2e9e6b; border-color: #2e9e6b; color: #fff; }
+  .wcase.w1, .touche.w1 { background: var(--or); border-color: var(--or); color: var(--nuit); }
+  .wcase.w0, .touche.w0 { background: #3b3355; border-color: #3b3355; color: rgba(245,233,200,.7); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -254,6 +272,12 @@
   <main id="vue-defis" class="hidden"><h2 class="vue-titre">Défis</h2><div id="liste-defis"></div></main>
   <main id="vue-classement" class="hidden"><h2 class="vue-titre">Classement</h2><div id="liste-classement"></div></main>
 
+  <main id="vue-jeux" class="hidden">
+    <h2 class="vue-titre">Jeux</h2>
+    <p style="margin-bottom:16px;opacity:.85">Chaque jeu rapporte 5 points maximum par jour. Reviens demain pour rejouer !</p>
+    <div id="liste-jeux"></div>
+  </main>
+
   <main id="vue-admin" class="hidden">
     <h2 class="vue-titre">Admin</h2>
     <div class="ligne" id="stats-admin"></div>
@@ -270,7 +294,7 @@
     <button class="actif" data-vue="accueil">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil
     </button>
-    <button data-bientot="Les jeux arrivent bientôt">
+    <button data-vue="jeux">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Jeux
     </button>
     <button data-vue="classement">
@@ -325,6 +349,13 @@
       <button type="button" class="petit danger hidden" id="f-suppr">Supprimer</button>
     </div>
   </div>
+</div>
+
+<div id="wordle" class="plein hidden">
+  <div class="w-haut"><h2>Wordle West Coast</h2><button type="button" class="rond" id="w-fermer" aria-label="Fermer">&#10005;</button></div>
+  <p id="w-msg"></p>
+  <div id="w-grille"></div>
+  <div id="w-clavier"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -439,7 +470,7 @@
   }
 
   // ===== NAVIGATION ENTRE LES ÉCRANS =====
-  const VUES = ["accueil", "defis", "classement", "admin"];
+  const VUES = ["accueil", "defis", "classement", "jeux", "admin"];
   function aller(vue) {
     VUES.forEach(v => $("vue-" + v).classList.toggle("hidden", v !== vue));
     document.querySelectorAll(".bas button[data-vue]").forEach(b =>
@@ -448,6 +479,7 @@
     if (vue === "defis") chargerDefis();
     if (vue === "classement") chargerClassement();
     if (vue === "admin") chargerAdmin();
+    if (vue === "jeux") chargerJeux();
     window.scrollTo(0, 0);
   }
   document.querySelectorAll(".bas button[data-vue]").forEach(b =>
@@ -607,6 +639,125 @@
     if (error) { $("f-erreur").textContent = "Erreur : " + error.message; return; }
     $("form-modal").classList.add("hidden");
     chargerAdmin();
+  });
+
+  // ===== MINI-JEUX =====
+  const JEUX = [
+    { id: "wordle", nom: "Wordle West Coast", texte: "Trouve le mot du jour (en anglais, 5 lettres) en 6 essais.", ouvrir: () => ouvrirWordle() },
+    { id: "invaders", nom: "San Invaders", texte: "Arrive bientôt." },
+    { id: "pasteque", nom: "Pastèque", texte: "Arrive bientôt." }
+  ];
+  const jourParis = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+
+  async function chargerJeux() {
+    const liste = $("liste-jeux");
+    liste.replaceChildren(el("p", "vide", "Chargement…"));
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return;
+    const r = await db.from("jeux_points").select("jeu,points").eq("user_id", session.user.id).eq("jour", jourParis());
+    const pts = new Map((r.data || []).map(x => [x.jeu, x.points]));
+    liste.replaceChildren(...JEUX.map(j => {
+      const c = el("div", "carte" + (j.ouvrir ? "" : " fait"));
+      c.append(el("h3", "", j.nom), el("p", "", j.texte));
+      const pied = el("div", "pied-carte");
+      if (j.ouvrir) {
+        pied.append(el("span", "", (pts.get(j.id) || 0) + " / 5 pts aujourd'hui"));
+        const b = el("button", "petit", "Jouer");
+        b.type = "button";
+        b.addEventListener("click", j.ouvrir);
+        pied.append(b);
+      }
+      c.append(pied);
+      return c;
+    }));
+  }
+
+  // ----- Wordle : le mot du jour et le calcul des couleurs restent sur le serveur -----
+  let wEssais = [], wSaisie = "", wFini = false, wOccupe = false;
+  const RANGEES = ["AZERTYUIOP", "QSDFGHJKLM", "#WXCVBN<"];   // # = Entrée, < = Effacer
+
+  (function construireClavier() {
+    $("w-clavier").replaceChildren(...RANGEES.map(r => {
+      const ligne = el("div", "wrang");
+      [...r].forEach(ch => {
+        const k = ch === "#" ? "ENTRER" : ch === "<" ? "EFFACER" : ch;
+        const b = el("button", "touche" + (k.length > 1 ? " large" : ""), ch === "#" ? "↵" : ch === "<" ? "⌫" : ch);
+        b.type = "button"; b.dataset.k = k;
+        b.addEventListener("click", () => toucheWordle(k));
+        ligne.append(b);
+      });
+      return ligne;
+    }));
+  })();
+
+  function dessinerWordle() {
+    const lignes = [];
+    for (let r = 0; r < 6; r++) {
+      const essai = wEssais[r];
+      const mot = essai ? essai.mot : (r === wEssais.length ? wSaisie : "");
+      const ligne = el("div", "wligne");
+      for (let c = 0; c < 5; c++) ligne.append(el("div", "wcase" + (essai ? " w" + essai.resultat[c] : ""), mot[c] || ""));
+      lignes.push(ligne);
+    }
+    $("w-grille").replaceChildren(...lignes);
+    const meilleur = {};
+    wEssais.forEach(e => [...e.mot].forEach((l, i) => {
+      const v = +e.resultat[i];
+      if (meilleur[l] === undefined || v > meilleur[l]) meilleur[l] = v;
+    }));
+    document.querySelectorAll("#w-clavier .touche").forEach(t => {
+      t.classList.remove("w0", "w1", "w2");
+      if (meilleur[t.dataset.k] !== undefined) t.classList.add("w" + meilleur[t.dataset.k]);
+    });
+  }
+
+  function finWordle(d) {
+    $("w-msg").textContent = d.statut === "gagne"
+      ? "Bravo ! +" + d.points + " pt" + (d.points > 1 ? "s" : "") + " aujourd'hui. Reviens demain pour un nouveau mot !"
+      : "Perdu... le mot était " + d.solution + ". Reviens demain !";
+  }
+
+  async function ouvrirWordle() {
+    $("wordle").classList.remove("hidden");
+    $("w-msg").textContent = "Chargement…";
+    wEssais = []; wSaisie = ""; wFini = true; dessinerWordle();
+    const { data, error } = await db.rpc("wordle_etat");
+    if (error) { $("w-msg").textContent = "Erreur : " + error.message; return; }
+    wEssais = data.essais; wFini = data.statut !== "en_cours";
+    dessinerWordle();
+    if (wFini) finWordle(data);
+    else $("w-msg").textContent = "Tape un mot anglais de 5 lettres.";
+  }
+
+  function toucheWordle(k) {
+    if (wFini || wOccupe) return;
+    if (k === "ENTRER") { envoyerWordle(); return; }
+    if (k === "EFFACER") wSaisie = wSaisie.slice(0, -1);
+    else if (wSaisie.length < 5) wSaisie += k;
+    dessinerWordle();
+  }
+
+  async function envoyerWordle() {
+    if (wSaisie.length !== 5) { $("w-msg").textContent = "Il faut 5 lettres."; return; }
+    wOccupe = true;
+    const { data, error } = await db.rpc("wordle_essai", { p_mot: wSaisie });
+    wOccupe = false;
+    if (error) { $("w-msg").textContent = "Erreur : " + error.message; return; }
+    if (data.statut === "invalide") { $("w-msg").textContent = "Mot invalide."; return; }
+    if (data.statut === "termine") { ouvrirWordle(); return; }
+    wEssais.push({ mot: wSaisie, resultat: data.resultat });
+    wSaisie = "";
+    dessinerWordle();
+    if (data.statut === "en_cours") $("w-msg").textContent = "Essai " + wEssais.length + " sur 6.";
+    else { wFini = true; finWordle(data); }
+  }
+
+  $("w-fermer").addEventListener("click", () => { $("wordle").classList.add("hidden"); chargerJeux(); });
+  document.addEventListener("keydown", e => {
+    if ($("wordle").classList.contains("hidden") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter") toucheWordle("ENTRER");
+    else if (e.key === "Backspace") toucheWordle("EFFACER");
+    else if (/^[a-zA-Z]$/.test(e.key)) toucheWordle(e.key.toUpperCase());
   });
 
   // ===== SCAN DE QR CODE =====
