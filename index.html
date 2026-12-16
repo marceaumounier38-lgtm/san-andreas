@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>San Andreas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14082B">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="San Andreas">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== COULEURS : modifie-les ici, tout l'appli suit ===== */
+  :root {
+    --nuit: #14082B;
+    --pourpre: #4B1D6B;
+    --rose: #FF5C8A;
+    --orange: #FF9A3D;
+    --or: #FFD04A;
+    --rouge: #E02B3E;
+    --creme: #F5E9C8;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Barlow", system-ui, sans-serif;
+    color: var(--creme);
+    background: var(--nuit);
+    display: flex; justify-content: center;
+  }
+  .app {
+    width: 100%; max-width: 430px; min-height: 100%;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) 20px 0;
+    background:
+      radial-gradient(120% 55% at 50% 22%, rgba(255,92,138,.45), transparent 60%),
+      linear-gradient(180deg, var(--pourpre) 0%, var(--nuit) 55%);
+  }
+
+  /* ===== BARRE DU HAUT ===== */
+  .haut { display: flex; justify-content: space-between; padding-top: 14px; }
+  .rond {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid var(--creme); background: rgba(20,8,43,.55);
+    color: var(--creme); font: 700 18px "Barlow", sans-serif;
+    display: grid; place-items: center; cursor: pointer;
+  }
+
+  /* ===== LOGO + TITRE ===== */
+  .marque { text-align: center; margin-top: 4px; }
+  /* >>> LOGO : l'image est le fichier logo.png (même dossier que index.html) <<< */
+  .logo {
+    width: 168px; height: 168px; border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--creme), 0 0 50px rgba(255,154,61,.65);
+    animation: apparition .9s ease-out both;
+  }
+  @keyframes apparition { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  .titre {
+    font-family: "UnifrakturCook", "Old English Text MT", serif;
+    font-size: 46px; line-height: 1.1; margin-top: 12px;
+    text-shadow: 0 3px 0 var(--nuit);
+  }
+
+  /* ===== BOUTON SCAN ===== */
+  .scan {
+    margin: 22px auto 0; width: 100%; max-width: 300px;
+    padding: 18px; border: 3px solid var(--creme); border-radius: 14px;
+    background: var(--rouge); color: var(--creme);
+    font: 700 24px "Barlow", sans-serif;
+    box-shadow: 0 5px 0 #8f1524;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    cursor: pointer;
+  }
+  .scan:active { transform: translateY(4px); box-shadow: 0 1px 0 #8f1524; }
+  .scan svg { width: 30px; height: 30px; }
+
+  /* ===== SCORE ===== */
+  .score { margin-top: 26px; text-align: center; }
+  .score .points { font: 700 64px/1 "Barlow", sans-serif; color: var(--or); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .score .legende { margin-top: 4px; font-size: 16px; }
+  .ligne { display: flex; margin-top: 16px; border-top: 2px solid rgba(245,233,200,.35); }
+  .ligne div { flex: 1; text-align: center; padding: 12px 0; }
+  .ligne div + div { border-left: 2px solid rgba(245,233,200,.35); }
+  .ligne b { display: block; font-size: 28px; }
+  .ligne span { font-size: 15px; opacity: .85; }
+
+  /* ===== BARRE DU BAS ===== */
+  .bas {
+    margin: auto -20px 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    display: flex; background: rgba(10,4,24,.92); border-top: 2px solid var(--creme);
+    position: sticky; bottom: 0;
+  }
+  .bas button {
+    flex: 1; background: none; border: 0; color: var(--creme); opacity: .65;
+    font: 500 14px "Barlow", sans-serif; padding: 8px 0;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  }
+  .bas button.actif { opacity: 1; color: var(--or); }
+  .bas svg { width: 26px; height: 26px; }
+
+  /* petit message temporaire */
+  .toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+    background: var(--creme); color: var(--nuit); padding: 10px 18px; border-radius: 10px;
+    font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  .toast.visible { opacity: 1; }
+  .spacer { flex: 1; min-height: 24px; }
+
+  @media (prefers-reduced-motion: reduce) { .logo { animation: none; } }
+  button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+
+  /* ===== ÉCRAN DE CONNEXION ===== */
+  .hidden { display: none !important; }
+  #auth {
+    width: 100%; max-width: 430px; min-height: 100%;
+    padding: calc(env(safe-area-inset-top) + 24px) 24px 32px;
+    display: flex; flex-direction: column; align-items: center;
+    background:
+      radial-gradient(120% 55% at 50% 15%, rgba(255,92,138,.45), transparent 60%),
+      linear-gradient(180deg, var(--pourpre) 0%, var(--nuit) 60%);
+  }
+  #auth .logo { width: 140px; height: 140px; }
+  .onglets { display: flex; width: 100%; margin-top: 24px; border: 2px solid var(--creme); border-radius: 12px; overflow: hidden; }
+  .onglets button {
+    flex: 1; padding: 12px 0; border: 0; background: transparent; color: var(--creme);
+    font: 700 17px "Barlow", sans-serif; cursor: pointer;
+  }
+  .onglets button.actif { background: var(--creme); color: var(--nuit); }
+  .champ { width: 100%; margin-top: 18px; }
+  .champ label { display: block; margin-bottom: 6px; font-size: 16px; }
+  .champ input {
+    width: 100%; padding: 14px; border-radius: 12px; border: 2px solid var(--creme);
+    background: rgba(20,8,43,.6); color: var(--creme); font: 500 22px "Barlow", sans-serif;
+  }
+  .champ input:focus { outline: 3px solid var(--or); outline-offset: 2px; }
+  #code { letter-spacing: .5em; text-align: center; }
+  #erreur { min-height: 24px; margin-top: 14px; color: var(--or); font-weight: 700; text-align: center; }
+  #valider { margin-top: 6px; }
+  #valider:disabled { opacity: .6; }
+
+  /* >>> TITRE EN IMAGE : fichier ecrit-sa.PNG. Largeur réglable ici (320px = maximum) <<< */
+  .titre img { display: block; margin: 0 auto; width: min(80%, 320px); height: auto; }
+
+  /* ===== ÉCRANS DÉFIS ET CLASSEMENT ===== */
+  .vue-titre { font: 700 30px "Barlow", sans-serif; margin: 20px 0 14px; }
+  .vide { text-align: center; opacity: .8; margin-top: 30px; }
+  .carte { border: 2px solid rgba(245,233,200,.5); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: rgba(20,8,43,.55); }
+  .carte.fait { opacity: .65; }
+  .carte h3 { font: 700 21px "Barlow", sans-serif; }
+  .carte p { margin-top: 6px; font-size: 17px; opacity: .9; }
+  .pied-carte { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-weight: 700; }
+  .badge { padding: 3px 12px; border-radius: 999px; border: 2px solid currentColor; font-size: 15px; }
+  .b-facile { color: #7BE0A4; } .b-moyen { color: var(--or); }
+  .b-difficile { color: var(--orange); } .b-tres_difficile { color: var(--rose); }
+  .ligne-classement { display: flex; align-items: center; gap: 12px; padding: 12px 10px; border-bottom: 1px solid rgba(245,233,200,.2); }
+  .ligne-classement.moi { background: rgba(255,208,74,.18); border-radius: 10px; }
+  .rang { width: 48px; text-align: center; font: 700 21px "Barlow", sans-serif; }
+  .podium-1 { color: var(--or); } .podium-2 { color: #C9D1DB; } .podium-3 { color: #D98B4F; }
+  .nom { flex: 1; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pts { font-weight: 700; color: var(--or); font-size: 20px; }
+  .separateur { text-align: center; opacity: .6; letter-spacing: .4em; }
+
+  /* ===== SCANNER DE QR CODE ===== */
+  #scanner { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .viseur { position: relative; width: 62vmin; height: 62vmin; max-width: 300px; max-height: 300px; border: 4px solid var(--or); border-radius: 24px; box-shadow: 0 0 0 100vmax rgba(20,8,43,.62); }
+  #scan-info { position: relative; margin-top: 24px; padding: 0 28px; text-align: center; font-size: 19px; font-weight: 700; text-shadow: 0 2px 6px #000; }
+  #scan-fermer { position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: 18px; }
+  #resultat { position: absolute; inset: 0; padding: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(120% 55% at 50% 30%, rgba(255,92,138,.5), transparent 60%), linear-gradient(180deg, var(--pourpre), var(--nuit)); }
+  #res-titre { font: 700 34px/1.15 "Barlow", sans-serif; }
+  #res-points { margin-top: 10px; font: 700 64px/1 "Barlow", sans-serif; color: var(--or); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  #res-texte { margin-top: 14px; font-size: 20px; max-width: 320px; }
+
+  /* ===== ESPACE ADMIN ===== */
+  #liste-admin { margin-top: 20px; }
+  .actions { display: flex; gap: 10px; margin-top: 12px; }
+  .petit { padding: 8px 16px; border: 2px solid var(--creme); border-radius: 10px; background: transparent; color: var(--creme); font: 700 16px "Barlow", sans-serif; cursor: pointer; }
+  .petit.danger { border-color: var(--rose); color: var(--rose); }
+  .modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10,4,24,.88); }
+  .modal-contenu { width: 100%; max-width: 400px; max-height: 92vh; overflow-y: auto; padding: 20px; border: 2px solid var(--creme); border-radius: 16px; background: var(--nuit); text-align: center; }
+  .modal-contenu h2 { font: 700 24px "Barlow", sans-serif; }
+  #qr-svg { display: inline-block; width: 240px; height: 240px; margin-top: 14px; padding: 12px; border-radius: 12px; background: #fff; }
+  #qr-svg svg { width: 100%; height: 100%; display: block; }
+  #qr-info { margin-top: 12px; font-size: 16px; opacity: .85; }
+  .modal-contenu .scan { margin-top: 16px; }
+  .champ textarea, .champ select { width: 100%; padding: 12px; border-radius: 12px; border: 2px solid var(--creme); background: rgba(20,8,43,.6); color: var(--creme); font: 500 18px "Barlow", sans-serif; }
+  .champ { text-align: left; }
+  .coche { display: flex; align-items: center; gap: 10px; margin-top: 18px; text-align: left; font-size: 18px; }
+  .coche input { width: 22px; height: 22px; }
+  .bas button { min-width: 0; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+<section id="auth" class="hidden">
+  <img class="logo" src="logo.png" alt="Logo San Andreas">
+  <h1 class="titre"><img src="ecrit-sa.PNG" alt="San Andreas"></h1>
+  <div class="onglets">
+    <button type="button" id="tab-connexion" class="actif">Connexion</button>
+    <button type="button" id="tab-inscription">Créer un compte</button>
+  </div>
+  <div class="champ">
+    <label for="pseudo">Pseudo</label>
+    <input id="pseudo" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+  </div>
+  <div class="champ">
+    <label for="code">Code à 4 chiffres</label>
+    <input id="code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password">
+  </div>
+  <p id="erreur" role="alert"></p>
+  <button type="button" class="scan" id="valider">Se connecter</button>
+</section>
+
+<div class="app hidden" id="accueil">
+
+  <div class="haut">
+    <button class="rond" aria-label="Réglages" data-bientot="Les réglages arrivent bientôt">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+    </button>
+    <!-- Le texte du bouton = initiale du pseudo (remplie par le script plus bas) -->
+    <button class="rond" id="initiale" aria-label="Mon profil"></button>
+  </div>
+
+  <main id="vue-accueil">
+  <div class="marque">
+    <!-- >>> LOGO : pour changer d'image, remplace le fichier logo.png (ou change src ci-dessous) <<< -->
+    <img class="logo" src="logo.png" alt="Logo San Andreas">
+    <h1 class="titre"><img src="ecrit-sa.PNG" alt="San Andreas"></h1>
+  </div>
+
+  <button class="scan" id="scan">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+    Scanner un QR code
+  </button>
+
+  <div class="score">
+    <div class="points" id="points">0</div>
+    <div class="legende">points, <span id="niveau"></span></div>
+    <div class="ligne">
+      <div><b id="defis">0</b><span>défis réussis</span></div>
+      <div><b id="rang">-</b><span>au classement</span></div>
+    </div>
+  </div>
+
+  </main>
+  <main id="vue-defis" class="hidden"><h2 class="vue-titre">Défis</h2><div id="liste-defis"></div></main>
+  <main id="vue-classement" class="hidden"><h2 class="vue-titre">Classement</h2><div id="liste-classement"></div></main>
+
+  <main id="vue-admin" class="hidden">
+    <h2 class="vue-titre">Admin</h2>
+    <div class="ligne" id="stats-admin"></div>
+    <button type="button" class="scan" id="nouveau-defi">Nouveau défi</button>
+    <div id="liste-admin"></div>
+  </main>
+
+  <div class="spacer"></div>
+
+  <nav class="bas">
+    <button data-vue="defis">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4m0 0h12l-2 4 2 4H4"/></svg>Défis
+    </button>
+    <button class="actif" data-vue="accueil">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil
+    </button>
+    <button data-bientot="Les jeux arrivent bientôt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Jeux
+    </button>
+    <button data-vue="classement">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V11H3v10zM15 21V3H9v18zM21 21v-7h-6v7z"/></svg>Classement
+    </button>
+    <button id="nav-admin" class="hidden" data-vue="admin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin
+    </button>
+  </nav>
+</div>
+
+<div id="scanner" class="hidden">
+  <video id="video" playsinline muted></video>
+  <div class="viseur"></div>
+  <p id="scan-info">Vise le QR code</p>
+  <button type="button" class="rond" id="scan-fermer" aria-label="Fermer le scanner">&#10005;</button>
+  <div id="resultat" class="hidden">
+    <h2 id="res-titre"></h2>
+    <div id="res-points"></div>
+    <p id="res-texte"></p>
+    <button type="button" class="scan" id="res-ok">OK</button>
+  </div>
+</div>
+
+<div id="qr-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2 id="qr-titre"></h2>
+    <div id="qr-svg"></div>
+    <p id="qr-info"></p>
+    <button type="button" class="scan" id="qr-fermer">Fermer</button>
+  </div>
+</div>
+
+<div id="form-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Défi</h2>
+    <div class="champ"><label for="f-titre">Titre</label><input id="f-titre" maxlength="80"></div>
+    <div class="champ"><label for="f-desc">Description</label><textarea id="f-desc" rows="3" maxlength="300"></textarea></div>
+    <div class="champ"><label for="f-diff">Difficulté</label>
+      <select id="f-diff">
+        <option value="facile">Facile (10 pts)</option>
+        <option value="moyen">Moyen (25 pts)</option>
+        <option value="difficile">Difficile (50 pts)</option>
+        <option value="tres_difficile">Très difficile (100 pts)</option>
+      </select></div>
+    <div class="champ"><label for="f-duree">Délai minimum entre les 2 scans (secondes)</label><input id="f-duree" type="number" min="0" inputmode="numeric"></div>
+    <label class="coche"><input type="checkbox" id="f-actif"> Défi actif (visible par les joueurs)</label>
+    <p id="f-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan" id="f-ok">Enregistrer</button>
+    <div class="actions" style="justify-content:center">
+      <button type="button" class="petit" id="f-annuler">Annuler</button>
+      <button type="button" class="petit danger hidden" id="f-suppr">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== CONNEXION À SUPABASE =====
+  // Ces deux valeurs sont publiques par conception (jamais la clé « secret » ou « service_role »).
+  const SUPABASE_URL = "https://jtwucynbqumcsaqhmgnu.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_IsvU1FJAPvs5jfqu9PPD7Q__uhG8ICC";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Supabase exige 6 caractères minimum : on ajoute ce suffixe au code à 4 chiffres.
+  // Ne le change plus une fois que des joueurs ont créé un compte (ils ne pourraient plus se connecter).
+  const SUFFIXE = "-SanAndreas27";
+  const emailDe = pseudo => pseudo.toLowerCase() + "@sanandreas.app";   // fausse adresse, jamais utilisée
+  const REGLE_PSEUDO = /^[A-Za-z0-9_]{3,16}$/;
+
+  // Niveaux (seuils en points) : à toi de renommer / ajuster
+  const niveaux = [
+    { min: 0,   nom: "Touriste" },
+    { min: 50,  nom: "Petit nouveau du quartier" },
+    { min: 150, nom: "Habitué de la côte" },
+    { min: 400, nom: "Légende de la côte" }
+  ];
+
+  const $ = id => document.getElementById(id);
+  let modeInscription = false;
+
+  // ===== PETIT MESSAGE TEMPORAIRE =====
+  function message(texte) {
+    const t = $("toast");
+    t.textContent = texte;
+    t.classList.add("visible");
+    clearTimeout(message.t);
+    message.t = setTimeout(() => t.classList.remove("visible"), 2200);
+  }
+
+  // ===== ÉCRAN CONNEXION / INSCRIPTION =====
+  function choisirMode(inscription) {
+    modeInscription = inscription;
+    $("tab-connexion").classList.toggle("actif", !inscription);
+    $("tab-inscription").classList.toggle("actif", inscription);
+    $("valider").textContent = inscription ? "Créer mon compte" : "Se connecter";
+    $("code").autocomplete = inscription ? "new-password" : "current-password";
+    $("erreur").textContent = "";
+  }
+  $("tab-connexion").addEventListener("click", () => choisirMode(false));
+  $("tab-inscription").addEventListener("click", () => choisirMode(true));
+  $("valider").addEventListener("click", valider);
+  ["pseudo", "code"].forEach(id =>
+    $(id).addEventListener("keydown", e => { if (e.key === "Enter") valider(); }));
+
+  function traduire(e) {
+    const m = (e.message || "").toLowerCase();
+    if (m.includes("already registered") || e.code === "user_already_exists") return "Ce pseudo est déjà pris.";
+    if (m.includes("invalid login")) return "Pseudo ou code incorrect.";
+    if (e.code === "over_request_rate_limit" || e.status === 429) return "Trop d'essais. Réessaie dans quelques minutes.";
+    if (m.includes("database error")) return "Ce pseudo n'est pas accepté (déjà pris ou invalide).";
+    return "Erreur : " + e.message;
+  }
+
+  async function valider() {
+    const pseudo = $("pseudo").value.trim();
+    const code = $("code").value;
+    const erreur = t => { $("erreur").textContent = t; };
+    erreur("");
+    if (!REGLE_PSEUDO.test(pseudo)) return erreur("Pseudo : 3 à 16 caractères, lettres, chiffres ou _.");
+    if (!/^\d{4}$/.test(code)) return erreur("Le code doit faire exactement 4 chiffres.");
+
+    $("valider").disabled = true;
+    const email = emailDe(pseudo), password = code + SUFFIXE;
+    const res = modeInscription
+      ? await db.auth.signUp({ email, password, options: { data: { pseudo } } })
+      : await db.auth.signInWithPassword({ email, password });
+    $("valider").disabled = false;
+
+    if (res.error) return erreur(traduire(res.error));
+    if (!res.data.session) return erreur("Compte créé mais pas connecté : désactive « Confirm email » dans Supabase.");
+    $("code").value = "";
+    aller("accueil");
+  }
+
+  // ===== ACCUEIL AVEC LES VRAIES DONNÉES =====
+  async function ouvrirAccueil() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { admin = false; $("nav-admin").classList.add("hidden"); $("auth").classList.remove("hidden"); $("accueil").classList.add("hidden"); return; }
+
+    $("auth").classList.add("hidden");
+    $("accueil").classList.remove("hidden");
+    const id = session.user.id;
+    traiterJetonEnAttente();
+    verifierAdmin(session.user.id);
+
+    const [moi, valides] = await Promise.all([
+      db.from("classement").select("pseudo,score,rang").eq("id", id).single(),
+      db.from("participations").select("defi_id", { count: "exact", head: true })
+        .eq("user_id", id).not("validated_at", "is", null)
+    ]);
+    const err = moi.error || valides.error;
+    if (err) message("Chargement impossible : " + err.message);
+
+    const pseudo = moi.data ? moi.data.pseudo : (session.user.user_metadata.pseudo || "?");
+    const score = moi.data ? moi.data.score : 0;
+    const rang = moi.data ? moi.data.rang : null;
+    const niveau = [...niveaux].reverse().find(n => score >= n.min);
+
+    $("points").textContent = score;
+    $("defis").textContent = valides.count ?? 0;
+    $("rang").textContent = rang ? etiquetteRang(rang) : "-";
+    $("niveau").textContent = niveau.nom;
+    $("initiale").textContent = pseudo[0].toUpperCase();
+  }
+
+  // ===== NAVIGATION ENTRE LES ÉCRANS =====
+  const VUES = ["accueil", "defis", "classement", "admin"];
+  function aller(vue) {
+    VUES.forEach(v => $("vue-" + v).classList.toggle("hidden", v !== vue));
+    document.querySelectorAll(".bas button[data-vue]").forEach(b =>
+      b.classList.toggle("actif", b.dataset.vue === vue));
+    if (vue === "accueil") ouvrirAccueil();
+    if (vue === "defis") chargerDefis();
+    if (vue === "classement") chargerClassement();
+    if (vue === "admin") chargerAdmin();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".bas button[data-vue]").forEach(b =>
+    b.addEventListener("click", () => aller(b.dataset.vue)));
+
+  function el(balise, classe, texte) {
+    const e = document.createElement(balise);
+    if (classe) e.className = classe;
+    if (texte !== undefined) e.textContent = texte;
+    return e;
+  }
+  const etiquetteRang = r => (r === 1 ? "1er" : r + "e");
+
+  // ===== ÉCRAN DÉFIS =====
+  const LIBELLE = { facile: "Facile", moyen: "Moyen", difficile: "Difficile", tres_difficile: "Très difficile" };
+  const ORDRE = { facile: 1, moyen: 2, difficile: 3, tres_difficile: 4 };
+
+  async function chargerDefis() {
+    const liste = $("liste-defis");
+    liste.replaceChildren(el("p", "vide", "Chargement…"));
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return;
+    const [defis, parts] = await Promise.all([
+      db.from("defis").select("id,titre,description,difficulte,points"),
+      db.from("participations").select("defi_id,validated_at").eq("user_id", session.user.id)
+    ]);
+    if (defis.error || parts.error) {
+      liste.replaceChildren(el("p", "vide", "Chargement impossible : " + (defis.error || parts.error).message));
+      return;
+    }
+    if (!defis.data.length) { liste.replaceChildren(el("p", "vide", "Aucun défi pour le moment.")); return; }
+
+    const etat = new Map(parts.data.map(p => [p.defi_id, p.validated_at ? "fait" : "encours"]));
+    const tries = defis.data.sort((a, b) =>
+      ORDRE[a.difficulte] - ORDRE[b.difficulte] || a.titre.localeCompare(b.titre));
+    liste.replaceChildren(...tries.map(d => {
+      const e = etat.get(d.id) || "afaire";
+      const carte = el("div", "carte" + (e === "fait" ? " fait" : ""));
+      carte.append(el("h3", "", d.titre));
+      if (d.description) carte.append(el("p", "", d.description));
+      const pied = el("div", "pied-carte");
+      pied.append(el("span", "badge b-" + d.difficulte, LIBELLE[d.difficulte] + " · " + d.points + " pts"));
+      pied.append(el("span", "", e === "fait" ? "Réussi ✓" : e === "encours" ? "En cours…" : "À faire"));
+      carte.append(pied);
+      return carte;
+    }));
+  }
+
+  // ===== ÉCRAN CLASSEMENT =====
+  async function chargerClassement() {
+    const liste = $("liste-classement");
+    liste.replaceChildren(el("p", "vide", "Chargement…"));
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return;
+    const monId = session.user.id;
+
+    const top = await db.from("classement").select("id,pseudo,score,rang")
+      .order("rang").order("pseudo").limit(50);
+    if (top.error) { liste.replaceChildren(el("p", "vide", "Chargement impossible : " + top.error.message)); return; }
+
+    const lignes = top.data.map(l => ({ ...l }));
+    let horsTop = null;
+    if (!lignes.some(l => l.id === monId)) {
+      const moi = await db.from("classement").select("id,pseudo,score,rang").eq("id", monId).single();
+      if (moi.data) horsTop = moi.data;
+    }
+    if (!lignes.length && !horsTop) { liste.replaceChildren(el("p", "vide", "Personne au classement pour le moment.")); return; }
+
+    const ligne = l => {
+      const r = el("div", "ligne-classement" + (l.id === monId ? " moi" : ""));
+      r.append(el("span", "rang" + (l.rang <= 3 ? " podium-" + l.rang : ""), etiquetteRang(l.rang)));
+      r.append(el("span", "nom", l.pseudo));
+      r.append(el("span", "pts", l.score + " pts"));
+      return r;
+    };
+    const elements = lignes.map(ligne);
+    if (horsTop) { elements.push(el("p", "separateur", "...")); elements.push(ligne(horsTop)); }
+    liste.replaceChildren(...elements);
+  }
+
+  // ===== ESPACE ADMIN =====
+  let admin = false, defiEdite = null;
+  async function verifierAdmin(id) {
+    const r = await db.from("profiles").select("is_admin").eq("id", id).single();
+    admin = !!(r.data && r.data.is_admin);
+    $("nav-admin").classList.toggle("hidden", !admin);
+  }
+
+  async function chargerAdmin() {
+    const liste = $("liste-admin");
+    liste.replaceChildren(el("p", "vide", "Chargement…"));
+    const [st, ls] = await Promise.all([db.rpc("admin_stats"), db.rpc("admin_liste_defis")]);
+    if (st.error || ls.error) { liste.replaceChildren(el("p", "vide", "Erreur : " + (st.error || ls.error).message)); return; }
+    const stat = (n, l) => { const d = el("div"); d.append(el("b", "", n), el("span", "", l)); return d; };
+    $("stats-admin").replaceChildren(stat(st.data.joueurs, "joueurs"), stat(st.data.defis_actifs, "défis actifs"),
+      stat(st.data.commences, "commencés"), stat(st.data.valides, "validés"));
+    if (!ls.data.length) { liste.replaceChildren(el("p", "vide", "Aucun défi. Crée le premier !")); return; }
+    liste.replaceChildren(...ls.data.map(d => {
+      const c = el("div", "carte" + (d.actif ? "" : " fait"));
+      c.append(el("h3", "", d.titre + (d.actif ? "" : " (désactivé)")));
+      const pied = el("div", "pied-carte");
+      pied.append(el("span", "badge b-" + d.difficulte, LIBELLE[d.difficulte] + " · " + d.points + " pts"));
+      pied.append(el("span", "", d.commences + " commencés · " + d.valides + " validés"));
+      c.append(pied);
+      const actions = el("div", "actions");
+      const bQr = el("button", "petit", "QR code"), bEd = el("button", "petit", "Modifier");
+      bQr.type = bEd.type = "button";
+      bQr.addEventListener("click", () => afficherQr(d));
+      bEd.addEventListener("click", () => ouvrirFormulaire(d));
+      actions.append(bQr, bEd);
+      c.append(actions);
+      return c;
+    }));
+  }
+
+  // QR code : l'adresse du site + ?d=JETON (marche dans l'appli ET avec l'appareil photo)
+  function afficherQr(d) {
+    const qr = qrcode(0, "M");
+    qr.addData(location.origin + location.pathname + "?d=" + d.qr_token);
+    qr.make();
+    $("qr-svg").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    $("qr-titre").textContent = d.titre;
+    $("qr-info").textContent = d.points + " pts · " + (d.duree_min_secondes ? "délai de " + d.duree_min_secondes + " s entre les 2 scans" : "pas de délai entre les 2 scans");
+    $("qr-modal").classList.remove("hidden");
+  }
+  $("qr-fermer").addEventListener("click", () => $("qr-modal").classList.add("hidden"));
+
+  function ouvrirFormulaire(d) {
+    defiEdite = d || null;
+    $("f-titre").value = d ? d.titre : "";
+    $("f-desc").value = d ? (d.description || "") : "";
+    $("f-diff").value = d ? d.difficulte : "facile";
+    $("f-duree").value = d ? d.duree_min_secondes : 0;
+    $("f-actif").checked = d ? d.actif : true;
+    $("f-suppr").classList.toggle("hidden", !d);
+    $("f-erreur").textContent = "";
+    $("form-modal").classList.remove("hidden");
+  }
+  $("nouveau-defi").addEventListener("click", () => ouvrirFormulaire(null));
+  $("f-annuler").addEventListener("click", () => $("form-modal").classList.add("hidden"));
+
+  $("f-ok").addEventListener("click", async () => {
+    const titre = $("f-titre").value.trim();
+    if (!titre) { $("f-erreur").textContent = "Le titre est obligatoire."; return; }
+    const { error } = await db.rpc("admin_enregistrer_defi", {
+      p_id: defiEdite ? defiEdite.id : null, p_titre: titre, p_description: $("f-desc").value.trim(),
+      p_difficulte: $("f-diff").value, p_duree: parseInt($("f-duree").value, 10) || 0, p_actif: $("f-actif").checked
+    });
+    if (error) { $("f-erreur").textContent = "Erreur : " + error.message; return; }
+    $("form-modal").classList.add("hidden");
+    chargerAdmin();
+  });
+
+  $("f-suppr").addEventListener("click", async () => {
+    if (!confirm("Supprimer ce défi ? Les points déjà gagnés restent acquis.")) return;
+    const { error } = await db.rpc("admin_supprimer_defi", { p_id: defiEdite.id });
+    if (error) { $("f-erreur").textContent = "Erreur : " + error.message; return; }
+    $("form-modal").classList.add("hidden");
+    chargerAdmin();
+  });
+
+  // ===== SCAN DE QR CODE =====
+  let flux = null, minuteur = null;
+  const toile = document.createElement("canvas");
+  const contexte = toile.getContext("2d", { willReadFrequently: true });
+
+  function extraireToken(texte) {
+    try { const d = new URL(texte).searchParams.get("d"); if (d) return d; } catch (e) {}
+    return texte.trim();
+  }
+
+  function arreterCamera() {
+    clearTimeout(minuteur);
+    if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; }
+    $("video").srcObject = null;
+  }
+
+  async function ouvrirScanner() {
+    $("scanner").classList.remove("hidden");
+    $("resultat").classList.add("hidden");
+    $("scan-info").textContent = "Vise le QR code";
+    try {
+      flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      $("video").srcObject = flux;
+      await $("video").play();
+      lireImage();
+    } catch (e) {
+      $("scan-info").textContent = "Caméra inaccessible. Autorise-la dans les réglages du navigateur (la page doit être en https).";
+    }
+  }
+
+  function lireImage() {
+    const v = $("video");
+    if (v.videoWidth) {
+      const l = Math.min(640, v.videoWidth);
+      toile.width = l;
+      toile.height = Math.round(l * v.videoHeight / v.videoWidth);
+      contexte.drawImage(v, 0, 0, toile.width, toile.height);
+      const img = contexte.getImageData(0, 0, toile.width, toile.height);
+      const code = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+      if (code && code.data) { traiterToken(extraireToken(code.data)); return; }
+    }
+    minuteur = setTimeout(lireImage, 120);
+  }
+
+  async function traiterToken(token) {
+    arreterCamera();
+    if (!/^[0-9a-f]{32}$/.test(token)) return afficherResultat({ statut: "inconnu" });
+    $("scan-info").textContent = "Vérification…";
+    const { data, error } = await db.rpc("scanner_defi", { p_token: token });
+    afficherResultat(error ? { statut: "erreur", message: error.message } : data);
+  }
+
+  function afficherResultat(r) {
+    const duree = sec => sec >= 60 ? Math.ceil(sec / 60) + " min" : sec + " s";
+    let titre = "", points = "", texte = "";
+    if (r.statut === "commence") { titre = r.titre; texte = "Défi commencé ! Reviens scanner le QR code à l'arrivée pour le valider (" + r.points + " pts)."; }
+    else if (r.statut === "valide") { titre = "Bravo ! " + r.titre; points = "+" + r.points; texte = "points ajoutés à ton score."; }
+    else if (r.statut === "deja_valide") { titre = r.titre; texte = "Tu as déjà réussi ce défi."; }
+    else if (r.statut === "trop_tot") { titre = r.titre; texte = "Trop tôt ! Reviens dans " + duree(r.secondes_restantes) + "."; }
+    else if (r.statut === "inconnu") { titre = "QR code inconnu"; texte = "Ce QR code n'est pas un défi San Andreas (ou il n'est plus actif)."; }
+    else { titre = "Oups"; texte = "Erreur : " + (r.message || "réessaie"); }
+    $("res-titre").textContent = titre;
+    $("res-points").textContent = points;
+    $("res-texte").textContent = texte;
+    $("resultat").classList.remove("hidden");
+  }
+
+  function fermerScanner() {
+    arreterCamera();
+    $("scanner").classList.add("hidden");
+    aller("accueil");
+  }
+  $("scan-fermer").addEventListener("click", fermerScanner);
+  $("res-ok").addEventListener("click", fermerScanner);
+
+  // QR code scanné avec l'appareil photo du téléphone : l'adresse contient ?d=JETON
+  try {
+    const d = new URLSearchParams(location.search).get("d");
+    if (d) { sessionStorage.setItem("jetonEnAttente", d); history.replaceState(null, "", location.pathname); }
+  } catch (e) {}
+  function traiterJetonEnAttente() {
+    let j = null;
+    try { j = sessionStorage.getItem("jetonEnAttente"); sessionStorage.removeItem("jetonEnAttente"); } catch (e) {}
+    if (!j) return;
+    $("scanner").classList.remove("hidden");
+    traiterToken(extraireToken(j));
+  }
+
+  // ===== BOUTONS DE L'ACCUEIL =====
+  document.querySelectorAll("[data-bientot]").forEach(b =>
+    b.addEventListener("click", () => message(b.dataset.bientot)));
+  $("scan").addEventListener("click", ouvrirScanner);
+  $("initiale").addEventListener("click", async () => {
+    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); ouvrirAccueil(); }
+  });
+
+  ouvrirAccueil();
+</script>
+</body>
+</html>
