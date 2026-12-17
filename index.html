@@ -270,6 +270,7 @@
     <div class="ligne">
       <div><b id="defis">0</b><span>défis réussis</span></div>
       <div><b id="rang">-</b><span>au classement</span></div>
+      <div><b id="solde">-</b><span>solde boutique</span></div>
     </div>
   </div>
 
@@ -464,11 +465,12 @@
     traiterJetonEnAttente();
     verifierAdmin(session.user.id);
 
-    const [moi, cl, valides] = await Promise.all([
+    const [moi, cl, valides, sd] = await Promise.all([
       db.from("profiles").select("pseudo,score").eq("id", id).single(),
       db.from("classement").select("rang").eq("id", id).maybeSingle(),
       db.from("participations").select("defi_id", { count: "exact", head: true })
-        .eq("user_id", id).not("validated_at", "is", null)
+        .eq("user_id", id).not("validated_at", "is", null),
+      db.rpc("mon_solde")
     ]);
     const err = moi.error || valides.error;
     if (err) message("Chargement impossible : " + err.message);
@@ -481,6 +483,7 @@
     $("points").textContent = score;
     $("defis").textContent = valides.count ?? 0;
     $("rang").textContent = rang ? etiquetteRang(rang) : "-";
+    $("solde").textContent = (!sd.error && sd.data) ? dollars(sd.data.solde) : "-";
     $("niveau").textContent = niveau.nom;
     $("initiale").textContent = pseudo[0].toUpperCase();
   }
@@ -507,6 +510,8 @@
     if (texte !== undefined) e.textContent = texte;
     return e;
   }
+  // Monnaie de la boutique : 100 points = 1 dollar (montants stockés en points)
+  const dollars = pts => (pts / 100).toFixed(2).replace(".", ",") + " $";
   const etiquetteRang = r => (r === 1 ? "1er" : r + "e");
 
   // ===== ÉCRAN DÉFIS =====
