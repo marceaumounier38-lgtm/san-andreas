@@ -33,9 +33,9 @@
     display: flex; justify-content: center;
   }
   .app {
-    width: 100%; max-width: 430px; min-height: 100%;
+    width: 100%; max-width: 430px; min-height: 100vh; min-height: 100dvh;
     display: flex; flex-direction: column;
-    padding: env(safe-area-inset-top) 20px 0;
+    padding: env(safe-area-inset-top) 20px calc(96px + env(safe-area-inset-bottom));
     background:
       radial-gradient(120% 55% at 50% 22%, rgba(255,92,138,.45), transparent 60%),
       linear-gradient(180deg, var(--pourpre) 0%, var(--nuit) 55%);
@@ -90,9 +90,10 @@
 
   /* ===== BARRE DU BAS ===== */
   .bas {
-    margin: auto -20px 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-    display: flex; background: rgba(10,4,24,.92); border-top: 2px solid var(--creme);
-    position: sticky; bottom: 0;
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 20;
+    width: 100%; max-width: 430px; margin: 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    display: flex; background: rgba(10,4,24,.96); border-top: 2px solid var(--creme);
   }
   .bas button {
     flex: 1; background: none; border: 0; color: var(--creme); opacity: .65;
@@ -104,7 +105,7 @@
 
   /* petit message temporaire */
   .toast {
-    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: var(--creme); color: var(--nuit); padding: 10px 18px; border-radius: 10px;
     font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none;
   }
@@ -520,6 +521,7 @@
       db.rpc("mosaiques_stats")
     ]);
     const mo = mosaiques;
+    if (mo.error && admin) message("Mosaïques : " + mo.error.message);
     if (defis.error || parts.error) {
       liste.replaceChildren(el("p", "vide", "Chargement impossible : " + (defis.error || parts.error).message));
       return;
