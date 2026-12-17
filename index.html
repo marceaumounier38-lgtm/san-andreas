@@ -25,11 +25,11 @@
     --creme: #F5E9C8;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #0A0418; }
   body {
     font-family: "Barlow", system-ui, sans-serif;
     color: var(--creme);
-    background: var(--nuit);
+    background: #0A0418;
     display: flex; justify-content: center;
   }
   .app {
@@ -96,7 +96,7 @@
   .bas {
     flex: none; width: 100%; margin: 0;
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-    display: flex; background: rgba(10,4,24,.96); border-top: 2px solid var(--creme);
+    display: flex; background: #0A0418; border-top: 2px solid var(--creme);
   }
   .bas button {
     flex: 1; background: none; border: 0; color: var(--creme); opacity: .65;
@@ -1314,30 +1314,54 @@
   document.addEventListener("keydown", e => siTouche(e, true));
   document.addEventListener("keyup", e => siTouche(e, false));
 
-  // ===== HAUTEUR DE L'APPLI (iPhone installé) =====
-  // Sur iPhone, une fois l'appli ajoutée à l'écran d'accueil, la hauteur « vue » par la page peut être plus
-  // courte que l'écran (il manque la hauteur de l'encoche) : la barre du bas remonte et laisse un vide.
-  // On la recale sur la vraie hauteur de l'écran. Ajouter ?diag=1 à l'adresse affiche les mesures.
-  function ajusterHauteur() {
-    const installee = navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-    const portrait = window.innerHeight >= window.innerWidth;
-    const ecran = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
-    const ecart = ecran - window.innerHeight;
-    const h = installee && ecart > 0 && ecart <= 100 ? ecran + "px" : "";   // > 100 px : clavier ouvert, on ne touche à rien
-    document.querySelectorAll(".app").forEach(a => { a.style.height = h; });
-    const diag = document.getElementById("diag");
-    if (diag) diag.textContent = "inner " + window.innerWidth + "x" + window.innerHeight + " | screen " + screen.width + "x" + screen.height +
-      " | vv " + Math.round((window.visualViewport || {}).height || 0) + " | installee " + installee + " | h " + (h || "auto");
+  // ===== DIAGNOSTIC D'AFFICHAGE =====
+  // Appuie 3 fois rapidement sur le gros nombre de points (accueil) : une boîte affiche les mesures de l'écran.
+  // Elle sert à comprendre un décalage de la barre du bas sur iPhone. Toucher la boîte la ferme.
+  function mesuresAffichage() {
+    const sonde = (css) => {
+      const e = document.createElement("div");
+      e.style.cssText = "position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;" + css;
+      document.body.append(e);
+      const m = e.getBoundingClientRect(); const pad = getComputedStyle(e);
+      const r = { h: Math.round(m.height), pt: pad.paddingTop, pb: pad.paddingBottom };
+      e.remove(); return r;
+    };
+    const vv = window.visualViewport;
+    const app = document.querySelector(".app").getBoundingClientRect();
+    const bas = document.querySelector(".bas").getBoundingClientRect();
+    const os = (navigator.userAgent.match(/OS (\d+[_\d]*)/) || [])[1];
+    return [
+      "installee: " + (navigator.standalone === true) + " / mq " + (window.matchMedia("(display-mode: standalone)").matches),
+      "iOS: " + (os ? os.replace(/_/g, ".") : "?"),
+      "inner: " + innerWidth + " x " + innerHeight + " | outer h " + outerHeight,
+      "screen: " + screen.width + " x " + screen.height + " (avail h " + screen.availHeight + ")",
+      "visualViewport: " + (vv ? Math.round(vv.height) + " (decalage haut " + Math.round(vv.offsetTop) + ")" : "?"),
+      "html.clientHeight: " + document.documentElement.clientHeight,
+      "100vh: " + sonde("height:100vh").h + " | 100dvh: " + sonde("height:100dvh").h + " | 100svh: " + sonde("height:100svh").h + " | 100lvh: " + sonde("height:100lvh").h,
+      "marges de securite haut/bas: " + sonde("padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)").pt + " / " +
+        sonde("padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)").pb,
+      ".app: haut " + Math.round(app.top) + ", bas " + Math.round(app.bottom),
+      ".bas (barre): bas " + Math.round(bas.bottom),
+      "scrollY: " + Math.round(window.scrollY)
+    ].join("\n");
   }
-  if (/[?&]diag=1/.test(location.search)) {
-    const d = document.createElement("div");
-    d.id = "diag";
-    d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:4px;pointer-events:none";
-    document.body.append(d);
-  }
-  window.addEventListener("resize", ajusterHauteur);
-  window.addEventListener("orientationchange", () => setTimeout(ajusterHauteur, 300));
-  ajusterHauteur();
+  (function () {
+    let taps = [];
+    $("points").addEventListener("click", () => {
+      const t = Date.now(); taps = taps.filter(x => t - x < 900); taps.push(t);
+      if (taps.length < 3) return;
+      taps = [];
+      let boite = document.getElementById("diag");
+      if (!boite) {
+        boite = document.createElement("pre");
+        boite.id = "diag";
+        boite.style.cssText = "position:fixed;left:8px;right:8px;top:90px;z-index:99;margin:0;padding:10px;border:2px solid #0f0;border-radius:10px;background:#000;color:#0f0;font:13px/1.35 monospace;white-space:pre-wrap";
+        boite.addEventListener("click", () => boite.remove());
+        document.body.append(boite);
+      }
+      boite.textContent = mesuresAffichage();
+    });
+  })();
 
   // ===== MENU À TROIS TIRETS =====
   function fermerMenu() {
