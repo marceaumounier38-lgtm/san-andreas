@@ -5,6 +5,15 @@
 <title>San Andreas</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14082B">
+<script>
+  // Variante d'essai (réglée depuis la boîte de diagnostic) : retire viewport-fit=cover avant que la page se dessine
+  try {
+    if (localStorage.getItem("variante") === "sans-cover") {
+      document.querySelector('meta[name="viewport"]').setAttribute("content", "width=device-width, initial-scale=1");
+      document.documentElement.classList.add("sans-cover");
+    }
+  } catch (e) {}
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="San Andreas">
@@ -102,6 +111,12 @@
   }
   .bas button.actif { opacity: 1; color: var(--or); }
   .bas svg { width: 26px; height: 26px; }
+
+  /* fenêtre raccourcie par iOS : moins de vide sous les icônes */
+  .fenetre-courte .bas { padding-bottom: 8px; }
+  /* variante d'essai sans viewport-fit : bandeau haut violet, reste sombre */
+  html.sans-cover { background: linear-gradient(#4B1D6B, #4B1D6B) top / 100% 120px no-repeat, #0A0418; }
+  html.sans-cover body { background: transparent; }
 
   /* petit message temporaire */
   .toast {
@@ -1311,40 +1326,19 @@
   document.addEventListener("keydown", e => siTouche(e, true));
   document.addEventListener("keyup", e => siTouche(e, false));
 
-  // ===== SOIN DE LA HAUTEUR (iPhone installé) =====
-  // Bug connu d'iOS : l'appli installée garde parfois une fenêtre trop courte (ici 59 px de moins, la hauteur de
-  // l'encoche), typiquement après l'ouverture du clavier : la barre du bas remonte et laisse un vide.
-  // Remède : cacher puis réafficher la page (display) force iOS à remesurer. On le fait au démarrage, au retour
-  // dans l'appli et à la fermeture du clavier, seulement si la fenêtre est trop courte.
-  const soins = { n: 0, avant: "-", apres: "-" };
-  let soinEnCours = false;
-  function fenetreTropCourte() {
+  // ===== FENÊTRE TROP COURTE (bug iOS) : on adapte la barre du bas =====
+  // Si iOS rend la fenêtre plus courte que l'écran (bug WebKit 254868, appli installée + viewport-fit=cover),
+  // le bas de l'écran n'est pas dessinable. On réduit alors le vide dans la barre pour qu'elle paraisse plus naturelle.
+  function marquerFenetreCourte() {
     const installee = navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-    if (!installee) return false;
-    const a = document.activeElement;
-    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;     // clavier ouvert : normal
     const portrait = window.innerHeight >= window.innerWidth;
     const ecran = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
     const ecart = ecran - window.innerHeight;
-    return ecart > 4 && ecart <= 100;
+    document.documentElement.classList.toggle("fenetre-courte", installee && ecart > 4 && ecart <= 100);
   }
-  function soignerHauteur() {
-    if (soinEnCours || !fenetreTropCourte()) return;
-    soinEnCours = true;
-    const defil = document.getElementById("contenu");
-    const haut = defil ? defil.scrollTop : 0;
-    soins.n++; soins.avant = window.innerHeight;
-    document.body.style.display = "none";
-    void document.body.offsetHeight;                // force le recalcul immédiat
-    document.body.style.display = "";
-    if (defil) defil.scrollTop = haut;
-    setTimeout(() => { soins.apres = window.innerHeight; soinEnCours = false; }, 400);
-  }
-  [150, 700, 1800].forEach(ms => setTimeout(soignerHauteur, ms));
-  document.addEventListener("focusout", () => setTimeout(soignerHauteur, 250));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(soignerHauteur, 150); });
-  window.addEventListener("pageshow", () => setTimeout(soignerHauteur, 150));
-  window.addEventListener("resize", () => setTimeout(soignerHauteur, 300));
+  marquerFenetreCourte();
+  window.addEventListener("resize", marquerFenetreCourte);
+  document.addEventListener("visibilitychange", marquerFenetreCourte);
 
   // ===== DIAGNOSTIC D'AFFICHAGE =====
   // Appuie 3 fois rapidement sur le gros nombre de points (accueil) : une boîte affiche les mesures de l'écran.
@@ -1375,7 +1369,7 @@
       ".app: haut " + Math.round(app.top) + ", bas " + Math.round(app.bottom),
       ".bas (barre): bas " + Math.round(bas.bottom),
       "scrollY: " + Math.round(window.scrollY),
-      "soins: " + soins.n + " (hauteur avant " + soins.avant + " > apres " + soins.apres + ")"
+      "variante: " + (localStorage.getItem("variante") || "normale") + " | classe fenetre-courte: " + document.documentElement.classList.contains("fenetre-courte")
     ].join("\n");
   }
   (function () {
@@ -1386,13 +1380,30 @@
       taps = [];
       let boite = document.getElementById("diag");
       if (!boite) {
-        boite = document.createElement("pre");
+        boite = document.createElement("div");
         boite.id = "diag";
-        boite.style.cssText = "position:fixed;left:8px;right:8px;top:90px;z-index:99;margin:0;padding:10px;border:2px solid #0f0;border-radius:10px;background:#000;color:#0f0;font:13px/1.35 monospace;white-space:pre-wrap";
-        boite.addEventListener("click", () => boite.remove());
+        boite.style.cssText = "position:fixed;left:8px;right:8px;top:90px;z-index:99;padding:10px;border:2px solid #0f0;border-radius:10px;background:#000;color:#0f0;font:13px/1.35 monospace";
+        const texte = document.createElement("pre");
+        texte.style.cssText = "margin:0;white-space:pre-wrap";
+        texte.textContent = mesuresAffichage();
+        const btn = (label, valeur) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.textContent = label;
+          b.style.cssText = "margin:8px 6px 0 0;padding:8px 10px;border:2px solid #0f0;border-radius:8px;background:#000;color:#0f0;font:700 13px monospace";
+          b.addEventListener("click", e => {
+            e.stopPropagation();
+            try { valeur ? localStorage.setItem("variante", valeur) : localStorage.removeItem("variante"); } catch (x) {}
+            location.reload();
+          });
+          return b;
+        };
+        const fermer = document.createElement("button");
+        fermer.type = "button"; fermer.textContent = "Fermer";
+        fermer.style.cssText = "margin:8px 0 0;padding:8px 10px;border:2px solid #0f0;border-radius:8px;background:#000;color:#0f0;font:700 13px monospace";
+        fermer.addEventListener("click", () => boite.remove());
+        boite.append(texte, btn("Essai : sans viewport-fit", "sans-cover"), btn("Normale", ""), fermer);
         document.body.append(boite);
       }
-      boite.textContent = mesuresAffichage();
     });
   })();
 
