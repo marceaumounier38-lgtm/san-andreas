@@ -33,10 +33,7 @@
     display: flex; justify-content: center;
   }
   .app {
-    /* fixe + collé aux 4 bords : sur iPhone (appli installée) la hauteur « 100% » oublie parfois la zone du haut
-       et laisse un vide sous la barre ; "fixed" couvre tout l'écran, sous l'encoche comprise */
-    position: fixed; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto;
-    width: 100%; max-width: 430px;
+    width: 100%; max-width: 430px; height: 100%;
     display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) 0 0;
     background:
@@ -1314,6 +1311,41 @@
   document.addEventListener("keydown", e => siTouche(e, true));
   document.addEventListener("keyup", e => siTouche(e, false));
 
+  // ===== SOIN DE LA HAUTEUR (iPhone installé) =====
+  // Bug connu d'iOS : l'appli installée garde parfois une fenêtre trop courte (ici 59 px de moins, la hauteur de
+  // l'encoche), typiquement après l'ouverture du clavier : la barre du bas remonte et laisse un vide.
+  // Remède : cacher puis réafficher la page (display) force iOS à remesurer. On le fait au démarrage, au retour
+  // dans l'appli et à la fermeture du clavier, seulement si la fenêtre est trop courte.
+  const soins = { n: 0, avant: "-", apres: "-" };
+  let soinEnCours = false;
+  function fenetreTropCourte() {
+    const installee = navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    if (!installee) return false;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;     // clavier ouvert : normal
+    const portrait = window.innerHeight >= window.innerWidth;
+    const ecran = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+    const ecart = ecran - window.innerHeight;
+    return ecart > 4 && ecart <= 100;
+  }
+  function soignerHauteur() {
+    if (soinEnCours || !fenetreTropCourte()) return;
+    soinEnCours = true;
+    const defil = document.getElementById("contenu");
+    const haut = defil ? defil.scrollTop : 0;
+    soins.n++; soins.avant = window.innerHeight;
+    document.body.style.display = "none";
+    void document.body.offsetHeight;                // force le recalcul immédiat
+    document.body.style.display = "";
+    if (defil) defil.scrollTop = haut;
+    setTimeout(() => { soins.apres = window.innerHeight; soinEnCours = false; }, 400);
+  }
+  [150, 700, 1800].forEach(ms => setTimeout(soignerHauteur, ms));
+  document.addEventListener("focusout", () => setTimeout(soignerHauteur, 250));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(soignerHauteur, 150); });
+  window.addEventListener("pageshow", () => setTimeout(soignerHauteur, 150));
+  window.addEventListener("resize", () => setTimeout(soignerHauteur, 300));
+
   // ===== DIAGNOSTIC D'AFFICHAGE =====
   // Appuie 3 fois rapidement sur le gros nombre de points (accueil) : une boîte affiche les mesures de l'écran.
   // Elle sert à comprendre un décalage de la barre du bas sur iPhone. Toucher la boîte la ferme.
@@ -1342,7 +1374,8 @@
         sonde("padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)").pb,
       ".app: haut " + Math.round(app.top) + ", bas " + Math.round(app.bottom),
       ".bas (barre): bas " + Math.round(bas.bottom),
-      "scrollY: " + Math.round(window.scrollY)
+      "scrollY: " + Math.round(window.scrollY),
+      "soins: " + soins.n + " (hauteur avant " + soins.avant + " > apres " + soins.apres + ")"
     ].join("\n");
   }
   (function () {
