@@ -129,7 +129,7 @@
       linear-gradient(180deg, var(--pourpre) 0%, var(--nuit) 60%);
   }
   #auth .logo { width: 140px; height: 140px; }
-  .onglets { display: flex; width: 100%; margin-top: 24px; border: 2px solid var(--creme); border-radius: 12px; overflow: hidden; }
+  .onglets { display: flex; width: 100%; margin-top: 24px; }
   .onglets button {
     flex: 1; padding: 12px 0; border: 0; background: transparent; color: var(--creme);
     font: 700 17px "Barlow", sans-serif; cursor: pointer;
@@ -249,6 +249,7 @@
 
   /* ===== MENU (commandes) ===== */
   .onglets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  #menu-onglets { margin-top: 0; }
   .onglets button { padding: 8px 14px; border: 2px solid var(--creme); border-radius: 999px; background: transparent;
     color: var(--creme); font: 700 16px "Barlow", sans-serif; cursor: pointer; }
   .onglets button.actif { background: var(--or); border-color: var(--or); color: var(--nuit); }
@@ -1312,6 +1313,31 @@
   };
   document.addEventListener("keydown", e => siTouche(e, true));
   document.addEventListener("keyup", e => siTouche(e, false));
+
+  // ===== HAUTEUR DE L'APPLI (iPhone installé) =====
+  // Sur iPhone, une fois l'appli ajoutée à l'écran d'accueil, la hauteur « vue » par la page peut être plus
+  // courte que l'écran (il manque la hauteur de l'encoche) : la barre du bas remonte et laisse un vide.
+  // On la recale sur la vraie hauteur de l'écran. Ajouter ?diag=1 à l'adresse affiche les mesures.
+  function ajusterHauteur() {
+    const installee = navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    const portrait = window.innerHeight >= window.innerWidth;
+    const ecran = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+    const ecart = ecran - window.innerHeight;
+    const h = installee && ecart > 0 && ecart <= 100 ? ecran + "px" : "";   // > 100 px : clavier ouvert, on ne touche à rien
+    document.querySelectorAll(".app").forEach(a => { a.style.height = h; });
+    const diag = document.getElementById("diag");
+    if (diag) diag.textContent = "inner " + window.innerWidth + "x" + window.innerHeight + " | screen " + screen.width + "x" + screen.height +
+      " | vv " + Math.round((window.visualViewport || {}).height || 0) + " | installee " + installee + " | h " + (h || "auto");
+  }
+  if (/[?&]diag=1/.test(location.search)) {
+    const d = document.createElement("div");
+    d.id = "diag";
+    d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:4px;pointer-events:none";
+    document.body.append(d);
+  }
+  window.addEventListener("resize", ajusterHauteur);
+  window.addEventListener("orientationchange", () => setTimeout(ajusterHauteur, 300));
+  ajusterHauteur();
 
   // ===== MENU À TROIS TIRETS =====
   function fermerMenu() {
