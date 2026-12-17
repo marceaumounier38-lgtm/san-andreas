@@ -33,7 +33,10 @@
     display: flex; justify-content: center;
   }
   .app {
-    width: 100%; max-width: 430px; height: 100%;
+    /* fixe + collé aux 4 bords : sur iPhone (appli installée) la hauteur « 100% » oublie parfois la zone du haut
+       et laisse un vide sous la barre ; "fixed" couvre tout l'écran, sous l'encoche comprise */
+    position: fixed; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto;
+    width: 100%; max-width: 430px;
     display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) 0 0;
     background:
@@ -243,6 +246,22 @@
 
   /* ===== CONSEIL « INSTALLER L'APPLI » (écran de connexion) ===== */
   .conseil { margin-top: 18px; max-width: 340px; text-align: center; font-size: 15px; line-height: 1.35; opacity: .85; }
+
+  /* ===== MENU (commandes) ===== */
+  .onglets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .onglets button { padding: 8px 14px; border: 2px solid var(--creme); border-radius: 999px; background: transparent;
+    color: var(--creme); font: 700 16px "Barlow", sans-serif; cursor: pointer; }
+  .onglets button.actif { background: var(--or); border-color: var(--or); color: var(--nuit); }
+  .cat { margin: 16px 0 8px; font: 700 15px "Barlow", sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+  .st { padding: 3px 12px; border-radius: 999px; border: 2px solid currentColor; font-size: 15px; }
+  .st-en_attente { color: var(--creme); } .st-en_preparation { color: var(--orange); } .st-prete { color: var(--or); }
+  .st-servie { color: #7FD99A; } .st-annulee { color: var(--rose); }
+  .carte.prete { border-color: var(--or); background: rgba(255,208,74,.16); }
+  .resume { margin-bottom: 12px; font-size: 17px; line-height: 1.4; }
+  .resume b { color: var(--or); }
+  .secret { color: var(--rose); }
+  .carte .actions button { flex: 1; }
+  .pied-carte { flex-wrap: wrap; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -277,6 +296,7 @@
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <div class="menu-liste hidden" id="menu-liste" role="menu">
+        <button type="button" role="menuitem" id="menu-resto">Menu <small>commander</small></button>
         <button type="button" role="menuitem" id="menu-boutique">Boutique <small>bientôt</small></button>
         <button type="button" role="menuitem" id="menu-equipes">Équipes <small id="menu-equipes-info"></small></button>
       </div>
@@ -323,6 +343,12 @@
     <div class="ligne" id="stats-admin"></div>
     <button type="button" class="scan" id="nouveau-defi">Nouveau défi</button>
     <div id="liste-admin"></div>
+  </main>
+
+  <main id="vue-menu" class="hidden">
+    <h2 class="vue-titre">Menu</h2>
+    <div class="onglets" id="menu-onglets"></div>
+    <div id="menu-corps"></div>
   </main>
 
   <div class="spacer"></div>
@@ -390,6 +416,29 @@
     <div class="actions" style="justify-content:center">
       <button type="button" class="petit" id="f-annuler">Annuler</button>
       <button type="button" class="petit danger hidden" id="f-suppr">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div id="article-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Article du menu</h2>
+    <div class="champ"><label for="m-nom">Nom</label><input id="m-nom" maxlength="60"></div>
+    <div class="champ"><label for="m-desc">Description</label><textarea id="m-desc" rows="2" maxlength="200"></textarea></div>
+    <div class="champ"><label for="m-cat">Catégorie</label>
+      <select id="m-cat">
+        <option value="plat">Plat</option><option value="boisson">Boisson</option>
+        <option value="dessert">Dessert</option><option value="autre">Autre</option>
+      </select></div>
+    <div class="champ"><label for="m-prix">Prix en points (0 = gratuit ; 100 points = 1 $)</label><input id="m-prix" type="number" min="0" inputmode="numeric"></div>
+    <div class="champ"><label for="m-seuil">Caché tant que le score est sous… (0 = visible par tous)</label><input id="m-seuil" type="number" min="0" inputmode="numeric"></div>
+    <div class="champ"><label for="m-stock">Stock (vide = illimité)</label><input id="m-stock" type="number" min="0" inputmode="numeric"></div>
+    <label class="coche"><input type="checkbox" id="m-actif"> Article actif (commandable)</label>
+    <p id="m-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan" id="m-ok">Enregistrer</button>
+    <div class="actions" style="justify-content:center">
+      <button type="button" class="petit" id="m-annuler">Annuler</button>
+      <button type="button" class="petit danger hidden" id="m-suppr">Supprimer</button>
     </div>
   </div>
 </div>
@@ -540,8 +589,10 @@
   }
 
   // ===== NAVIGATION ENTRE LES ÉCRANS =====
-  const VUES = ["accueil", "defis", "classement", "jeux", "admin"];
+  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu"];
+  let menuTimer = null;     // rafraîchissement automatique de l'écran Menu
   function aller(vue) {
+    clearInterval(menuTimer); menuTimer = null;
     VUES.forEach(v => $("vue-" + v).classList.toggle("hidden", v !== vue));
     document.querySelectorAll(".bas button[data-vue]").forEach(b =>
       b.classList.toggle("actif", b.dataset.vue === vue));
@@ -550,6 +601,7 @@
     if (vue === "classement") chargerClassement();
     if (vue === "admin") chargerAdmin();
     if (vue === "jeux") chargerJeux();
+    if (vue === "menu") chargerMenu();
     $("contenu").scrollTop = 0;
   }
   document.querySelectorAll(".bas button[data-vue]").forEach(b =>
@@ -724,6 +776,252 @@
     $("form-modal").classList.add("hidden");
     chargerAdmin();
   });
+
+  // ===== MENU : COMMANDES DE REPAS =====
+  const STATUTS = { en_attente: "En attente", en_preparation: "En préparation", prete: "Prête !", servie: "Servie", annulee: "Annulée" };
+  const CATEGORIES = [["plat", "Plats"], ["boisson", "Boissons"], ["dessert", "Desserts"], ["autre", "Autres"]];
+  const EN_COURS = ["en_attente", "en_preparation", "prete"];
+  let menuOnglet = "commander", articleEdite = null;
+  const statutsConnus = new Map();     // pour prévenir le joueur quand sa commande devient « prête »
+
+  const prixTexte = p => p > 0 ? dollars(p) : "Gratuit";
+  const ilYa = iso => {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    return m < 1 ? "à l'instant" : "il y a " + m + " min";
+  };
+  const erreurMenu = err => $("menu-corps").replaceChildren(el("p", "vide",
+    "Erreur : " + err.message + " (as-tu lancé menu.sql dans Supabase ?)"));
+  const bouton = (texte, classe, action) => {
+    const b = el("button", classe, texte); b.type = "button"; b.addEventListener("click", action); return b;
+  };
+
+  function chargerMenu() {
+    clearInterval(menuTimer); menuTimer = null;
+    if (!admin && (menuOnglet === "file" || menuOnglet === "gerer")) menuOnglet = "commander";
+    const onglets = [["commander", "Commander"], ["mes", "Mes commandes"]];
+    if (admin) onglets.push(["file", "File d'attente"], ["gerer", "Gérer le menu"]);
+    $("menu-onglets").replaceChildren(...onglets.map(([id, nom]) =>
+      bouton(nom, id === menuOnglet ? "actif" : "", () => { menuOnglet = id; chargerMenu(); })));
+    $("menu-corps").replaceChildren(el("p", "vide", "Chargement…"));
+    ({ commander: menuCommander, mes: menuMes, file: menuFile, gerer: menuGerer })[menuOnglet]();
+    $("contenu").scrollTop = 0;
+  }
+
+  // Rafraîchit toutes les n secondes tant qu'on reste sur l'onglet (arrêté quand on change d'écran)
+  function surveiller(onglet, fonction, secondes) {
+    if (menuTimer) return;
+    menuTimer = setInterval(() => {
+      if (document.hidden || $("vue-menu").classList.contains("hidden") || menuOnglet !== onglet) return;
+      fonction(true);
+    }, secondes * 1000);
+  }
+
+  // ----- Onglet « Commander » -----
+  async function menuCommander() {
+    const r = await db.rpc("menu_liste");
+    if (r.error) { erreurMenu(r.error); return; }
+    if (!r.data.length) { $("menu-corps").replaceChildren(el("p", "vide", "Le menu est vide pour le moment.")); return; }
+    const blocs = [];
+    CATEGORIES.forEach(([cle, titre]) => {
+      const items = r.data.filter(i => i.categorie === cle);
+      if (!items.length) return;
+      blocs.push(el("h4", "cat", titre));
+      items.forEach(i => {
+        const c = el("div", "carte");
+        c.append(el("h3", "", i.nom));
+        if (i.description) c.append(el("p", "", i.description));
+        const pied = el("div", "pied-carte");
+        pied.append(el("span", "badge", prixTexte(i.prix)));
+        if (i.score_min > 0) pied.append(el("span", "badge secret", "Secret débloqué"));
+        if (i.stock !== null && i.stock <= 5) pied.append(el("span", "", i.stock > 0 ? "Plus que " + i.stock : "Épuisé"));
+        c.append(pied);
+        const b = bouton("Commander", "petit", () => commander(i));
+        b.disabled = i.stock === 0;
+        const actions = el("div", "actions"); actions.append(b); c.append(actions);
+        blocs.push(c);
+      });
+    });
+    $("menu-corps").replaceChildren(...blocs);
+  }
+
+  async function commander(i) {
+    if (!confirm("Commander « " + i.nom + " » (" + prixTexte(i.prix).toLowerCase() + ") ?")) return;
+    const { data, error } = await db.rpc("commander", { p_item_id: i.id });
+    if (error) { message("Erreur : " + error.message); return; }
+    if (data.statut === "ok") {
+      message("Commande n°" + data.commande_id + " envoyée !");
+      menuOnglet = "mes"; chargerMenu();
+      return;
+    }
+    if (data.statut === "rupture") message("« " + data.nom + " » est épuisé.");
+    else if (data.statut === "solde_insuffisant") message("Solde insuffisant : il faut " + dollars(data.prix) + ", tu as " + dollars(data.solde) + ".");
+    else if (data.statut === "trop_de_commandes") message("Tu as déjà " + data.max + " commandes en cours. Attends qu'elles soient servies, ou annules-en une.");
+    else message("Cet article n'est plus disponible.");
+    chargerMenu();
+  }
+
+  // ----- Onglet « Mes commandes » -----
+  async function menuMes(silencieux) {
+    const r = await db.rpc("mes_commandes");
+    if (r.error) { erreurMenu(r.error); return; }
+    // une commande vient de passer à « prête » : on le dit au joueur
+    r.data.forEach(c => {
+      if (c.statut === "prete" && statutsConnus.has(c.id) && statutsConnus.get(c.id) !== "prete") {
+        message("Ta commande n°" + c.id + " (" + c.nom_item + ") est prête !");
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      }
+      statutsConnus.set(c.id, c.statut);
+    });
+    if (!r.data.length) { $("menu-corps").replaceChildren(el("p", "vide", "Tu n'as pas encore commandé.")); return; }
+    $("menu-corps").replaceChildren(...r.data.map(c => {
+      const c1 = el("div", "carte" + (c.statut === "prete" ? " prete" : c.statut === "servie" || c.statut === "annulee" ? " fait" : ""));
+      c1.append(el("h3", "", "N° " + c.id + " · " + c.nom_item));
+      const pied = el("div", "pied-carte");
+      pied.append(el("span", "st st-" + c.statut, STATUTS[c.statut]), el("span", "", prixTexte(c.prix)));
+      c1.append(pied);
+      if (c.statut === "en_attente") c1.append(el("p", "", c.devant === 0 ? "C'est bientôt ton tour !" : c.devant + (c.devant > 1 ? " commandes passent" : " commande passe") + " avant toi."));
+      if (c.statut === "en_preparation") c1.append(el("p", "", "Ta commande est en préparation."));
+      if (c.statut === "prete") c1.append(el("p", "", "Va la chercher au stand et donne ton numéro : " + c.id + "."));
+      if (c.statut === "en_attente") {
+        const actions = el("div", "actions");
+        actions.append(bouton("Annuler", "petit danger", () => annulerCommande(c)));
+        c1.append(actions);
+      }
+      return c1;
+    }));
+    if (r.data.some(c => EN_COURS.includes(c.statut))) surveiller("mes", menuMes, 8);
+    else { clearInterval(menuTimer); menuTimer = null; }
+  }
+
+  async function annulerCommande(c) {
+    if (!confirm("Annuler la commande n°" + c.id + " (" + c.nom_item + ") ?")) return;
+    const { data, error } = await db.rpc("annuler_commande", { p_id: c.id });
+    if (error) { message("Erreur : " + error.message); return; }
+    message(data.statut === "annulee" ? "Commande annulée." : "Trop tard : elle est déjà en préparation.");
+    chargerMenu();
+  }
+
+  // ----- Onglet « File d'attente » (admin) : les commandes arrivent ici en direct (rafraîchi toutes les 5 s) -----
+  async function menuFile(silencieux) {
+    const r = await db.rpc("admin_commandes");
+    if (r.error) { erreurMenu(r.error); return; }
+    const ouvertes = r.data.filter(c => EN_COURS.includes(c.statut));
+    const closes = r.data.filter(c => !EN_COURS.includes(c.statut));
+    const compte = s => ouvertes.filter(c => c.statut === s).length;
+    const blocs = [];
+
+    const resume = el("p", "resume");
+    resume.append(el("b", "", compte("en_attente")), " en attente · ", el("b", "", compte("en_preparation")),
+      " en préparation · ", el("b", "", compte("prete")), " prêtes");
+    blocs.push(resume);
+
+    // total à préparer par article (pratique pour la cuisine)
+    const total = new Map();
+    ouvertes.filter(c => c.statut !== "prete").forEach(c => total.set(c.nom_item, (total.get(c.nom_item) || 0) + 1));
+    if (total.size) {
+      const p = el("p", "resume");
+      p.append("À préparer : ", el("b", "", [...total].map(([n, k]) => k + "× " + n).join(", ")));
+      blocs.push(p);
+    }
+    if (!ouvertes.length) blocs.push(el("p", "vide", "Aucune commande en cours."));
+
+    ouvertes.forEach(c => {
+      const carte = el("div", "carte" + (c.statut === "prete" ? " prete" : ""));
+      carte.append(el("h3", "", "N° " + c.id + " · " + c.nom_item));
+      carte.append(el("p", "", c.pseudo + " · " + ilYa(c.created_at)));
+      const pied = el("div", "pied-carte");
+      pied.append(el("span", "st st-" + c.statut, STATUTS[c.statut]), el("span", "", prixTexte(c.prix)));
+      carte.append(pied);
+      const actions = el("div", "actions");
+      if (c.statut === "en_attente") actions.append(bouton("Préparer", "petit", () => changerStatut(c, "en_preparation")));
+      if (c.statut !== "prete") actions.append(bouton("Prête", "petit", () => changerStatut(c, "prete")));
+      if (c.statut === "prete") actions.append(bouton("Servie", "petit", () => changerStatut(c, "servie")));
+      actions.append(bouton("Annuler", "petit danger", () => changerStatut(c, "annulee")));
+      carte.append(actions);
+      blocs.push(carte);
+    });
+
+    if (closes.length) {
+      blocs.push(el("h4", "cat", "Terminées récemment"));
+      closes.slice(0, 15).forEach(c => {
+        const carte = el("div", "carte fait");
+        carte.append(el("p", "", "N° " + c.id + " · " + c.nom_item + " · " + c.pseudo + " · " + STATUTS[c.statut]));
+        blocs.push(carte);
+      });
+    }
+    $("menu-corps").replaceChildren(...blocs);
+    surveiller("file", menuFile, 5);
+  }
+
+  async function changerStatut(c, statut) {
+    if (statut === "annulee" && !confirm("Annuler la commande n°" + c.id + " de " + c.pseudo + " ? Le stock et l'argent sont rendus.")) return;
+    const { data, error } = await db.rpc("admin_commande_statut", { p_id: c.id, p_statut: statut });
+    if (error) { message("Erreur : " + error.message); return; }
+    if (data.statut !== "ok") message("Cette commande est déjà terminée.");
+    menuFile(true);
+  }
+
+  // ----- Onglet « Gérer le menu » (admin) -----
+  async function menuGerer() {
+    const r = await db.rpc("admin_menu_liste");
+    if (r.error) { erreurMenu(r.error); return; }
+    const blocs = [bouton("Nouvel article", "scan", () => ouvrirArticle(null))];
+    if (!r.data.length) blocs.push(el("p", "vide", "Aucun article. Crée le premier !"));
+    r.data.forEach(a => {
+      const c = el("div", "carte" + (a.actif ? "" : " fait"));
+      c.append(el("h3", "", a.nom + (a.actif ? "" : " (désactivé)")));
+      if (a.description) c.append(el("p", "", a.description));
+      const pied = el("div", "pied-carte");
+      pied.append(el("span", "badge", prixTexte(a.prix)));
+      if (a.score_min > 0) pied.append(el("span", "badge secret", "Caché sous " + a.score_min + " pts"));
+      pied.append(el("span", "", (a.stock === null ? "Stock illimité" : "Stock : " + a.stock) + " · " + a.commandes + " cmd"));
+      c.append(pied);
+      const actions = el("div", "actions"); actions.append(bouton("Modifier", "petit", () => ouvrirArticle(a))); c.append(actions);
+      blocs.push(c);
+    });
+    $("menu-corps").replaceChildren(...blocs);
+  }
+
+  function ouvrirArticle(a) {
+    articleEdite = a;
+    $("m-nom").value = a ? a.nom : "";
+    $("m-desc").value = a ? a.description : "";
+    $("m-cat").value = a ? a.categorie : "plat";
+    $("m-prix").value = a ? a.prix : 0;
+    $("m-seuil").value = a ? a.score_min : 0;
+    $("m-stock").value = a && a.stock !== null ? a.stock : "";
+    $("m-actif").checked = a ? a.actif : true;
+    $("m-suppr").classList.toggle("hidden", !a);
+    $("m-erreur").textContent = "";
+    $("article-modal").classList.remove("hidden");
+  }
+  $("m-annuler").addEventListener("click", () => $("article-modal").classList.add("hidden"));
+
+  $("m-ok").addEventListener("click", async () => {
+    const nom = $("m-nom").value.trim();
+    if (!nom) { $("m-erreur").textContent = "Le nom est obligatoire."; return; }
+    const stock = $("m-stock").value.trim();
+    const { error } = await db.rpc("admin_menu_enregistrer", {
+      p_id: articleEdite ? articleEdite.id : null, p_nom: nom, p_description: $("m-desc").value.trim(),
+      p_categorie: $("m-cat").value, p_prix: Math.max(0, parseInt($("m-prix").value, 10) || 0),
+      p_score_min: Math.max(0, parseInt($("m-seuil").value, 10) || 0),
+      p_stock: stock === "" ? null : Math.max(0, parseInt(stock, 10) || 0), p_actif: $("m-actif").checked
+    });
+    if (error) { $("m-erreur").textContent = "Erreur : " + error.message; return; }
+    $("article-modal").classList.add("hidden");
+    chargerMenu();
+  });
+
+  $("m-suppr").addEventListener("click", async () => {
+    if (!confirm("Supprimer cet article ? S'il a déjà été commandé, il sera seulement désactivé.")) return;
+    const { data, error } = await db.rpc("admin_menu_supprimer", { p_id: articleEdite.id });
+    if (error) { $("m-erreur").textContent = "Erreur : " + error.message; return; }
+    $("article-modal").classList.add("hidden");
+    message(data === "desactive" ? "Article désactivé (il a déjà été commandé)." : "Article supprimé.");
+    chargerMenu();
+  });
+
+  $("menu-resto").addEventListener("click", () => { fermerMenu(); menuOnglet = "commander"; aller("menu"); });
 
   // ===== MINI-JEUX =====
   const JEUX = [
