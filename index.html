@@ -25,7 +25,7 @@
     --creme: #F5E9C8;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
     font-family: "Barlow", system-ui, sans-serif;
     color: var(--creme);
@@ -33,16 +33,17 @@
     display: flex; justify-content: center;
   }
   .app {
-    width: 100%; max-width: 430px; min-height: 100vh; min-height: 100dvh;
+    width: 100%; max-width: 430px; height: 100%;
     display: flex; flex-direction: column;
-    padding: env(safe-area-inset-top) 20px calc(96px + env(safe-area-inset-bottom));
+    padding: env(safe-area-inset-top) 0 0;
     background:
       radial-gradient(120% 55% at 50% 22%, rgba(255,92,138,.45), transparent 60%),
       linear-gradient(180deg, var(--pourpre) 0%, var(--nuit) 55%);
   }
 
   /* ===== BARRE DU HAUT ===== */
-  .haut { display: flex; justify-content: space-between; padding-top: 14px; }
+  .haut { flex: none; display: flex; justify-content: space-between; padding: 14px 20px 0; }
+  .contenu { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 20px 16px; }
   .rond {
     width: 44px; height: 44px; border-radius: 50%;
     border: 2px solid var(--creme); background: rgba(20,8,43,.55);
@@ -90,8 +91,7 @@
 
   /* ===== BARRE DU BAS ===== */
   .bas {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 20;
-    width: 100%; max-width: 430px; margin: 0;
+    flex: none; width: 100%; margin: 0;
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     display: flex; background: rgba(10,4,24,.96); border-top: 2px solid var(--creme);
   }
@@ -118,7 +118,7 @@
   /* ===== ÉCRAN DE CONNEXION ===== */
   .hidden { display: none !important; }
   #auth {
-    width: 100%; max-width: 430px; min-height: 100%;
+    width: 100%; max-width: 430px; height: 100%; overflow-y: auto;
     padding: calc(env(safe-area-inset-top) + 24px) 24px 32px;
     display: flex; flex-direction: column; align-items: center;
     background:
@@ -251,6 +251,7 @@
     <button class="rond" id="initiale" aria-label="Mon profil"></button>
   </div>
 
+  <div class="contenu" id="contenu">
   <main id="vue-accueil">
   <div class="marque">
     <!-- >>> LOGO : pour changer d'image, remplace le fichier logo.png (ou change src ci-dessous) <<< -->
@@ -290,6 +291,8 @@
   </main>
 
   <div class="spacer"></div>
+
+  </div>
 
   <nav class="bas">
     <button data-vue="defis">
@@ -493,7 +496,7 @@
     if (vue === "classement") chargerClassement();
     if (vue === "admin") chargerAdmin();
     if (vue === "jeux") chargerJeux();
-    window.scrollTo(0, 0);
+    $("contenu").scrollTop = 0;
   }
   document.querySelectorAll(".bas button[data-vue]").forEach(b =>
     b.addEventListener("click", () => aller(b.dataset.vue)));
