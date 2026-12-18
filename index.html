@@ -50,9 +50,12 @@
   .rond {
     width: 44px; height: 44px; border-radius: 50%;
     border: 2px solid var(--creme); background: rgba(20,8,43,.55);
-    color: var(--creme); font: 700 18px "Barlow", sans-serif;
-    display: grid; place-items: center; cursor: pointer;
+    color: var(--creme); font: 700 18px/1 "Barlow", system-ui, sans-serif;
+    /* centrage robuste : padding du navigateur annulé, flex (plus fiable que grid sur un <button>) */
+    padding: 0; display: flex; align-items: center; justify-content: center;
+    flex: none; text-align: center; cursor: pointer; -webkit-appearance: none; appearance: none;
   }
+  .rond svg { display: block; }
 
   /* ===== LOGO + TITRE ===== */
   .marque { text-align: center; margin-top: 4px; }
