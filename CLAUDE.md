@@ -13,6 +13,14 @@
 - Réponds en français.
 - Avant un `git push`, résume ce qui a changé. Si une étape demande une action dans Supabase (script SQL à lancer), dis-le explicitement et donne l'ordre.
 
+## Branches Git : Claude doit me le rappeler
+- **`main`** = le site en ligne (GitHub Pages). **`appli-allegee`** = l'appli allégée, en attente du palier 1000 sur une machine payante (vers le 5 janvier 2027).
+- **Au début de chaque session et avant chaque commit ou push**, Claude vérifie la branche (`git branch --show-current`), me dit sur laquelle je suis et **me rappelle d'en changer si besoin** :
+  - corriger le site actuel : `git switch main` ;
+  - continuer l'appli allégée : `git switch appli-allegee`.
+- **Ne pas fusionner `appli-allegee` dans `main`** avant, dans cet ordre : palier 1000 réussi, puis `accueil.sql` lancé sur la vraie base (sinon l'accueil ne se charge plus).
+- Après la fusion : me rappeler de revenir sur `main`, puis supprimer cette section.
+
 ## Stack technique
 - **PWA en JavaScript** (site installable sur l'écran d'accueil), principalement dans `index.html`.
 - **Supabase** pour la base de données et la logique : https://jtwucynbqumcsaqhmgnu.supabase.co (clé publishable dans `index.html`, à ne jamais remplacer par la clé secrète).
