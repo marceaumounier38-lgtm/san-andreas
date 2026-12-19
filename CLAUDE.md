@@ -65,11 +65,32 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
 - [ ] Définir le seuil de points des articles cachés du menu.
-- [ ] **Test de charge** (~1000 utilisateurs simultanés possibles).
+- [ ] **Test de charge** : paliers 50 et 200 faits, **palier 1000 à lancer** (voir la section « Test de charge »).
+- [ ] Monter les limites d'inscription sur la **vraie base** avant le 27 janvier (Authentication > Rate Limits : inscriptions 1000, jetons 2000), puis les baisser après le lancement.
 - [ ] **Boutique + avatar** (habits, icônes…) payés en dollars, avec des prix réglés pour que certains articles restent abordables. Les dessins de l'avatar ne sont pas encore choisis.
 - [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
 - [ ] Écrire les **vrais défis** et **imprimer les QR codes**.
 - [ ] (Idée à étudier) Capacitor pour transformer la web app en vraie application.
+
+## Test de charge (état au 19 décembre 2026)
+- Fichiers et commandes : dossier `tests-charge/` (voir son `README.md`). Uniquement sur le projet Supabase `san-andreas-test`, jamais sur la vraie base.
+- Offre Supabase gratuite (0,5 Go de mémoire). Critères : 95 % des réponses en moins de 1 s, moins de 1 % d'erreurs, exactement 50 commandes au scénario `stock`.
+
+| 95 % des réponses en moins de | 50 joueurs | 200 joueurs |
+|---|---|---|
+| Inscriptions | 0,14 s | 0,13 s |
+| Ouverture de l'appli | 0,08 s | 0,07 s |
+| Rush repas | 0,08 s | 0,16 s (pire réponse : 4,1 s, sur « Mes commandes ») |
+| Usage mélangé | 0,08 s | 0,07 s |
+| Stock limité (200 clics en même temps) | non testé | **1,35 s : critère non tenu**, mais 50 commandes exactement |
+| Erreurs | 0 | 0 |
+| `verification.sql` | tout OK | tout OK |
+| Processeur maximum | 21,44 % | 34,12 % |
+| Swap maximum | 355 Mo (350 avant le test) | 431,52 Mo (315 après le test) |
+
+- À surveiller : la mémoire (le swap monte avec le nombre de joueurs). Décider d'une offre payante seulement après le palier 1000.
+- **Pour reprendre** : `preparation.sql` a déjà été relancé après le palier 200. Demander l'accord avant de lancer le palier 1000 (environ 45 min). Noter le swap juste avant, puis les maximums du processeur et du swap.
+- Non couverts par ce test : le Wi-Fi de l'école, les téléphones et la recherche d'adresse de l'IGN. Prévoir un essai réel à 25 vers le 15 janvier.
 
 ## Points d'attention
 - En cas d'erreur `git push` « non-fast-forward » : faire d'abord `git pull --rebase`, puis recommencer le push.
