@@ -264,6 +264,11 @@
   .resume { margin-bottom: 12px; font-size: 17px; line-height: 1.4; }
   .resume b { color: var(--or); }
   .secret { color: var(--rose); }
+  .eq-ligne .eq-info { white-space: pre-line; }
+  #l-lieux { margin: 0; }
+  #l-lieux button { flex: 1; padding: 10px 6px; white-space: nowrap; }
+  .adresse { color: var(--or); font-weight: 700; overflow-wrap: anywhere; }
+  .mon-lieu { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 18px; }
   .carte .actions button { flex: 1; }
   .pied-carte { flex-wrap: wrap; }
 </style>
@@ -421,6 +426,18 @@
       <button type="button" class="petit" id="f-annuler">Annuler</button>
       <button type="button" class="petit danger hidden" id="f-suppr">Supprimer</button>
     </div>
+  </div>
+</div>
+
+<div id="livraison-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2 id="l-titre"></h2>
+    <p id="l-prix" style="margin-top:6px;font-size:17px"></p>
+    <div class="champ"><label>Où veux-tu être livré ?</label><div class="onglets" id="l-lieux"></div></div>
+    <div class="champ hidden" id="l-champ"><label for="l-adresse" id="l-label"></label><input id="l-adresse" autocomplete="off"></div>
+    <p id="l-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan" id="l-ok">Commander</button>
+    <div class="actions" style="justify-content:center"><button type="button" class="petit" id="l-annuler">Annuler</button></div>
   </div>
 </div>
 
@@ -782,10 +799,17 @@
   });
 
   // ===== MENU : COMMANDES DE REPAS =====
-  const STATUTS = { en_attente: "En attente", en_preparation: "En préparation", prete: "Prête !", servie: "Servie", annulee: "Annulée" };
+  const STATUTS = { en_attente: "En attente", en_preparation: "En préparation", prete: "Prête !", servie: "Livrée", annulee: "Annulée" };
   const CATEGORIES = [["plat", "Plats"], ["boisson", "Boissons"], ["dessert", "Desserts"], ["autre", "Autres"]];
   const EN_COURS = ["en_attente", "en_preparation", "prete"];
   let menuOnglet = "commander", articleEdite = null;
+  // Lieux de livraison : mêmes clés que dans livraison.sql
+  const LIEUX = {
+    pinede:     { nom: "Pinède",     label: "Numéro d'appartement", max: 20 },
+    basse_meuh: { nom: "Basse Meuh", label: "Numéro d'appartement", max: 20 },
+    exte:       { nom: "Exté",       label: "Adresse complète",     max: 200 }
+  };
+  const texteLivraison = c => LIEUX[c.lieu].nom + " · " + (c.lieu === "exte" ? "" : "appt ") + c.adresse;
   const statutsConnus = new Map();     // pour prévenir le joueur quand sa commande devient « prête »
 
   const prixTexte = p => p > 0 ? dollars(p) : "Gratuit";
@@ -794,7 +818,7 @@
     return m < 1 ? "à l'instant" : "il y a " + m + " min";
   };
   const erreurMenu = err => $("menu-corps").replaceChildren(el("p", "vide",
-    "Erreur : " + err.message + " (as-tu lancé menu.sql dans Supabase ?)"));
+    "Erreur : " + err.message + " (as-tu lancé menu.sql puis livraison.sql dans Supabase ?)"));
   const bouton = (texte, classe, action) => {
     const b = el("button", classe, texte); b.type = "button"; b.addEventListener("click", action); return b;
   };
@@ -848,10 +872,53 @@
     $("menu-corps").replaceChildren(...blocs);
   }
 
-  async function commander(i) {
-    if (!confirm("Commander « " + i.nom + " » (" + prixTexte(i.prix).toLowerCase() + ") ?")) return;
-    const { data, error } = await db.rpc("commander", { p_item_id: i.id });
-    if (error) { message("Erreur : " + error.message); return; }
+  // Fenêtre « Où veux-tu être livré ? »
+  let articleCommande = null, lieuChoisi = null;
+  let adresses = {};     // dernière adresse tapée pour chaque lieu (oubliée à la déconnexion)
+
+  function choisirLieu(lieu) {
+    if (lieuChoisi) adresses[lieuChoisi] = $("l-adresse").value;
+    lieuChoisi = lieu;
+    $("l-lieux").replaceChildren(...Object.entries(LIEUX).map(([cle, l]) => {
+      const b = bouton(l.nom, cle === lieu ? "actif" : "", () => choisirLieu(cle));
+      b.setAttribute("aria-pressed", String(cle === lieu));
+      return b;
+    }));
+    $("l-champ").classList.toggle("hidden", !lieu);
+    $("l-erreur").textContent = "";
+    if (!lieu) return;
+    $("l-label").textContent = LIEUX[lieu].label;
+    $("l-adresse").maxLength = LIEUX[lieu].max;
+    $("l-adresse").value = adresses[lieu] || "";
+  }
+
+  function commander(i) {
+    articleCommande = i;
+    $("l-titre").textContent = i.nom;
+    $("l-prix").textContent = prixTexte(i.prix);
+    choisirLieu(lieuChoisi);
+    $("livraison-modal").classList.remove("hidden");
+  }
+  function oublierAdresses() { lieuChoisi = null; adresses = {}; $("l-adresse").value = ""; }
+  $("l-annuler").addEventListener("click", () => $("livraison-modal").classList.add("hidden"));
+  $("l-ok").addEventListener("click", envoyerCommande);
+
+  async function envoyerCommande() {
+    const adresse = $("l-adresse").value.trim();
+    if (!lieuChoisi) { $("l-erreur").textContent = "Choisis un lieu de livraison."; return; }
+    if (adresse.length < (lieuChoisi === "exte" ? 5 : 1)) {
+      $("l-erreur").textContent = lieuChoisi === "exte" ? "Écris ton adresse complète." : "Écris ton numéro d'appartement.";
+      return;
+    }
+    $("l-ok").disabled = true;     // évite de commander deux fois en tapant deux fois
+    const { data, error } = await db.rpc("commander_livraison",
+      { p_item_id: String(articleCommande.id), p_lieu: lieuChoisi, p_adresse: adresse });
+    $("l-ok").disabled = false;
+    if (error) { $("l-erreur").textContent = "Erreur : " + error.message; return; }
+    if (data.statut === "lieu_invalide" || data.statut === "adresse_invalide") {
+      $("l-erreur").textContent = "Vérifie le lieu et l'adresse."; return;
+    }
+    $("livraison-modal").classList.add("hidden");
     if (data.statut === "ok") {
       message("Commande n°" + data.commande_id + " envoyée !");
       menuOnglet = "mes"; chargerMenu();
@@ -866,7 +933,7 @@
 
   // ----- Onglet « Mes commandes » -----
   async function menuMes(silencieux) {
-    const r = await db.rpc("mes_commandes");
+    const r = await db.rpc("mes_commandes_livraison");
     if (r.error) { erreurMenu(r.error); return; }
     // une commande vient de passer à « prête » : on le dit au joueur
     r.data.forEach(c => {
@@ -883,9 +950,10 @@
       const pied = el("div", "pied-carte");
       pied.append(el("span", "st st-" + c.statut, STATUTS[c.statut]), el("span", "", prixTexte(c.prix)));
       c1.append(pied);
+      if (c.lieu) c1.append(el("p", "", "Livraison : " + texteLivraison(c)));
       if (c.statut === "en_attente") c1.append(el("p", "", c.devant === 0 ? "C'est bientôt ton tour !" : c.devant + (c.devant > 1 ? " commandes passent" : " commande passe") + " avant toi."));
       if (c.statut === "en_preparation") c1.append(el("p", "", "Ta commande est en préparation."));
-      if (c.statut === "prete") c1.append(el("p", "", "Va la chercher au stand et donne ton numéro : " + c.id + "."));
+      if (c.statut === "prete") c1.append(el("p", "", (c.lieu ? "On te l'apporte ! Ton numéro : " : "Va la chercher au stand et donne ton numéro : ") + c.id + "."));
       if (c.statut === "en_attente") {
         const actions = el("div", "actions");
         actions.append(bouton("Annuler", "petit danger", () => annulerCommande(c)));
@@ -907,12 +975,20 @@
 
   // ----- Onglet « File d'attente » (admin) : les commandes arrivent ici en direct (rafraîchi toutes les 5 s) -----
   async function menuFile(silencieux) {
-    const r = await db.rpc("admin_commandes");
+    const r = await db.rpc("admin_file_livraison");
+    if (menuOnglet !== "file") return;      // l'admin a changé d'onglet pendant le chargement
     if (r.error) { erreurMenu(r.error); return; }
-    const ouvertes = r.data.filter(c => EN_COURS.includes(c.statut));
-    const closes = r.data.filter(c => !EN_COURS.includes(c.statut));
+    if (!r.data.lieu) { choixLieuAdmin(r.data.compteurs); surveiller("file", menuFile, 5); return; }
+    const commandes = r.data.commandes;     // Supabase n'envoie que les commandes du lieu de l'admin
+    const ouvertes = commandes.filter(c => EN_COURS.includes(c.statut));
+    const closes = commandes.filter(c => !EN_COURS.includes(c.statut));
     const compte = s => ouvertes.filter(c => c.statut === s).length;
     const blocs = [];
+
+    const monLieu = el("div", "mon-lieu");
+    monLieu.append(el("b", "", "Ton lieu : " + LIEUX[r.data.lieu].nom),
+      bouton("Changer", "petit", () => majLieuAdmin("admin_quitter_lieu")));
+    blocs.push(monLieu);
 
     const resume = el("p", "resume");
     resume.append(el("b", "", compte("en_attente")), " en attente · ", el("b", "", compte("en_preparation")),
@@ -932,6 +1008,7 @@
     ouvertes.forEach(c => {
       const carte = el("div", "carte" + (c.statut === "prete" ? " prete" : ""));
       carte.append(el("h3", "", "N° " + c.id + " · " + c.nom_item));
+      carte.append(el("p", "adresse", c.lieu ? texteLivraison(c) : "Lieu non précisé"));
       carte.append(el("p", "", c.pseudo + " · " + ilYa(c.created_at)));
       const pied = el("div", "pied-carte");
       pied.append(el("span", "st st-" + c.statut, STATUTS[c.statut]), el("span", "", prixTexte(c.prix)));
@@ -939,7 +1016,7 @@
       const actions = el("div", "actions");
       if (c.statut === "en_attente") actions.append(bouton("Préparer", "petit", () => changerStatut(c, "en_preparation")));
       if (c.statut !== "prete") actions.append(bouton("Prête", "petit", () => changerStatut(c, "prete")));
-      if (c.statut === "prete") actions.append(bouton("Servie", "petit", () => changerStatut(c, "servie")));
+      if (c.statut === "prete") actions.append(bouton("Livrée", "petit", () => changerStatut(c, "servie")));
       actions.append(bouton("Annuler", "petit danger", () => changerStatut(c, "annulee")));
       carte.append(actions);
       blocs.push(carte);
@@ -955,6 +1032,23 @@
     }
     $("menu-corps").replaceChildren(...blocs);
     surveiller("file", menuFile, 5);
+  }
+
+  // L'admin doit choisir un lieu avant de voir des commandes
+  function choixLieuAdmin(compteurs) {
+    const pluriel = (n, mot) => n + " " + mot + (n > 1 ? "s" : "");
+    $("menu-corps").replaceChildren(el("p", "resume", "Dans quel lieu travailles-tu ? Tu ne verras que les commandes de ce lieu."),
+      ...Object.entries(LIEUX).map(([cle, l]) => {
+        const b = bouton("", "eq-ligne choisissable", () => majLieuAdmin("admin_choisir_lieu", { p_lieu: cle }));
+        b.append(el("span", "eq-nom", l.nom), el("span", "eq-info",
+          pluriel(compteurs[cle].commandes, "commande") + " en cours\n" + pluriel(compteurs[cle].admins, "admin")));
+        return b;
+      }));
+  }
+  async function majLieuAdmin(fonction, parametres) {
+    const { error } = await db.rpc(fonction, parametres);
+    if (error) { message("Erreur : " + error.message); return; }
+    menuFile();
   }
 
   async function changerStatut(c, statut) {
@@ -1562,7 +1656,7 @@
     b.addEventListener("click", () => message(b.dataset.bientot)));
   $("scan").addEventListener("click", ouvrirScanner);
   $("initiale").addEventListener("click", async () => {
-    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); ouvrirAccueil(); }
+    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); oublierAdresses(); ouvrirAccueil(); }
   });
 
   ouvrirAccueil();

@@ -23,11 +23,17 @@
 
 ## Scripts SQL (déjà lancés dans Supabase, dans cet ordre)
 1. `supabase_schema.sql` (comptes, défis, scores)
-2. `jeux.sql` (mini-jeux)
-3. `suite.sql` (mosaïques cachées, admins hors classement)
-4. `monnaie.sql` (dollars)
-5. `equipes.sql` (équipes)
-6. `menu.sql` (menu et commandes)
+2. `correctifs_droits.sql` (droits de lecture)
+3. `admin.sql` (espace admin ; toujours avant `suite.sql`, qui remplace `admin_stats`)
+4. `defis.sql` (défis de TEST, à supprimer avant la campagne)
+5. `jeux.sql` (mini-jeux) : **ne pas mettre dans le dépôt, il est public** (mots et formule du Wordle)
+6. `suite.sql` (mosaïques cachées, admins hors classement)
+7. `monnaie.sql` (dollars)
+8. `equipes.sql` (équipes)
+9. `menu.sql` (menu et commandes ; si relancé, relancer ensuite `livraison.sql` puis `livraison2.sql`)
+10. `seuil_invaders.sql` (seuils de San Invaders ; toujours après `suite.sql`)
+11. `livraison.sql` (lieu de livraison des commandes, lieu de travail des admins)
+12. `livraison2.sql` (correction de la file d'attente par lieu) : **à lancer**
 
 Tout nouveau changement de base passe par un nouveau script SQL séparé, sans modifier les anciens.
 
