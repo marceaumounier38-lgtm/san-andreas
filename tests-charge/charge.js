@@ -30,10 +30,15 @@ const PLAN = PLANS[SCENARIO];
 if (!PLAN) throw new Error("SCENARIO doit valoir : " + Object.keys(PLANS).join(", "));
 if (!(JOUEURS >= 1 && JOUEURS <= 1000)) throw new Error("JOUEURS doit être entre 1 et 1000.");
 if (SCENARIO === "stock" && JOUEURS < 100) throw new Error("Le scénario stock demande au moins 100 joueurs (stock = 50).");
-const TOTAL = PLAN.joueurs + PLAN.admins;
+// Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, chaque VU en joue
+// plusieurs (mêmes requêtes au total pour Supabase, mais moins de connexions).
+const PARTAGE = SCENARIO === "ouverture" || SCENARIO === "melange";
+const PAR_VU = !PARTAGE ? 1 : (LOCAL && __ENV.PAR_VU) ? parseInt(__ENV.PAR_VU, 10) : Math.ceil(PLAN.joueurs / 500);
+const TOTAL = Math.ceil(PLAN.joueurs / PAR_VU) + PLAN.admins;
 
 const commandesOk = new Counter("commandes_ok");
 const refus = new Counter("refus_inattendus");
+const connexionsRatees = new Counter("connexions_ratees");
 
 const seuils = {
   "http_req_duration{phase:mesure}": ["p(95)<1000"],
@@ -62,7 +67,9 @@ const hasard = (a, b) => a + Math.random() * (b - a);
 const choix = t => t[Math.floor(Math.random() * t.length)];
 const pseudo = n => "test_" + String(n).padStart(4, "0");
 const jusqua = (debut, s) => { const r = debut + s * 1000 / VITESSE - Date.now(); if (r > 0) sleep(r / 1000); };
-let jeton = null, monId = null;
+let jeton = null, monId = null, memoire = {};
+const sessions = [];                                // les joueurs de ce VU (un seul, sauf PAR_VU > 1)
+const incarner = i => { [jeton, monId, memoire] = sessions[i % sessions.length]; };
 
 function params(action, phase, statuts, plus) {
   return {
@@ -77,7 +84,6 @@ const reqRpc = (nom, corps, action, statuts) =>
   ["POST", BASE + "/rest/v1/rpc/" + nom, JSON.stringify(corps || {}), params(action, "mesure", statuts)];
 const reqTable = (chemin, action, plus) => ["GET", BASE + "/rest/v1/" + chemin, null, params(action, "mesure", null, plus)];
 const envoyer = q => http.request(q[0], q[1], q[2], q[3]);
-const OBJET = { Accept: "application/vnd.pgrst.object+json" };
 
 function garderSession(r) {
   const d = lire(r);
@@ -93,40 +99,46 @@ function verifierLimite(r) {
   if (r.status === 429) exec.test.abort("Limite Supabase atteinte (429) : monte Authentication > Rate Limits dans le projet test.");
 }
 function seConnecter(n, phase) {
-  const r = http.post(BASE + "/auth/v1/token?grant_type=password", corpsCompte(n, false), params("connexion", phase));
-  verifierLimite(r);
-  if (!garderSession(r)) exec.test.abort("Connexion impossible pour " + pseudo(n) + " (HTTP " + r.status + ") : lance d'abord le scénario lancement avec autant de joueurs.");
+  let r;
+  for (let essai = 1; essai <= 3; essai++) {         // un vrai joueur réessaierait aussi ; chaque raté est compté
+    r = http.post(BASE + "/auth/v1/token?grant_type=password", corpsCompte(n, false), params("connexion", phase));
+    verifierLimite(r);
+    if (garderSession(r)) return;
+    connexionsRatees.add(1);
+    pause(2);
+  }
+  exec.test.abort("Connexion impossible pour " + pseudo(n) + " (HTTP " + r.status + ") : lance d'abord le scénario lancement avec autant de joueurs.");
 }
 
 // ===== ACTIONS : mêmes requêtes que index.html =====
-function accueil() {
-  http.batch([
-    reqTable("profiles?select=is_admin&id=eq." + monId, "accueil", OBJET),
-    reqTable("profiles?select=pseudo,score&id=eq." + monId, "accueil", OBJET),
-    reqTable("classement?select=rang&id=eq." + monId, "accueil"),
-    ["HEAD", BASE + "/rest/v1/participations?select=defi_id&user_id=eq." + monId + "&validated_at=not.is.null", null,
-      params("accueil", "mesure", [200, 206], { Prefer: "count=exact", "Accept-Encoding": "identity" })],
-    reqRpc("mon_solde", {}, "accueil"),
-    reqTable("equipes?select=id,nom,couleur&order=id.asc", "accueil"),
-    reqTable("profiles?select=equipe_id&id=eq." + monId, "accueil")
-  ]);
+// comme garder() dans index.html : pas de nouvelle requête tant que la réponse est récente
+function garder(cle, secondes, requete) {
+  if (Date.now() < (memoire[cle] || 0)) return [];
+  memoire[cle] = Date.now() + secondes * 1000 / VITESSE;
+  return [requete];
 }
+const oublierScores = () => ["classement", "ma-place", "mosaiques", "equipes"].forEach(c => { delete memoire[c]; });
+const envoyerTout = q => { if (q.length) http.batch(q); };
+
+function accueil() { envoyer(reqRpc("accueil", {}, "accueil")); }
 function defis() {
-  http.batch([
-    reqTable("defis?select=id,titre,description,difficulte,points", "defis"),
+  envoyerTout([
+    ...garder("defis", 300, reqTable("defis?select=id,titre,description,difficulte,points", "defis")),
     reqTable("participations?select=defi_id,validated_at&user_id=eq." + monId, "defis"),
-    reqRpc("mosaiques_stats", {}, "defis")
+    ...garder("mosaiques", 60, reqRpc("mosaiques_stats", {}, "defis"))
   ]);
 }
 function classement() {
-  envoyer(reqTable("classement?select=id,pseudo,score,rang&order=rang.asc,pseudo.asc&limit=50", "classement"));
-  envoyer(reqTable("classement?select=id,pseudo,score,rang&id=eq." + monId, "classement"));
+  envoyerTout(garder("classement", 30, reqTable("classement?select=id,pseudo,score,rang&order=rang.asc,pseudo.asc&limit=50", "classement")));
+  envoyerTout(garder("ma-place", 30, reqTable("classement?select=id,pseudo,score,rang&id=eq." + monId, "classement")));
 }
 function scanner() {
   // même scan envoyé deux fois en même temps : un 409 sur le doublon est normal, pas des points en double
   const jetonQr = Math.random() < 0.8 ? "test-charge-defi-" + Math.ceil(Math.random() * 10) : "test-charge-mosaique-" + Math.ceil(Math.random() * 3);
   const q = () => reqRpc("scanner_defi", { p_token: jetonQr }, "scan", [200, 409]);
-  http.batch([q(), q()]).forEach(r => { const d = lire(r); if (r.status === 200 && d && d.statut === "inconnu") refus.add(1); });
+  const reponses = http.batch([q(), q()]);
+  oublierScores();
+  reponses.forEach(r => { const d = lire(r); if (r.status === 200 && d && d.statut === "inconnu") refus.add(1); });
 }
 function commander(nomArticle, attendus) {
   const menu = lire(envoyer(reqRpc("menu_liste", {}, "menu"))) || [];
@@ -159,13 +171,16 @@ function lancement(n, debut) {
   envoyer(reqRpc("rejoindre_equipe", { p_equipe_id: 1 + n % 5 }, "equipes"));
 }
 function ouverture(depart) {
-  jusqua(depart, hasard(0, 60));
-  accueil(); pause(hasard(3, 8)); defis(); pause(hasard(3, 8)); classement();
+  const part = 60 / PAR_VU;                          // les ouvertures restent réparties sur 1 minute
+  sessions.forEach((_, i) => {
+    incarner(i); jusqua(depart, hasard(i * part, (i + 1) * part));
+    accueil(); pause(hasard(3, 8)); defis(); pause(hasard(3, 8)); classement();
+  });
 }
 function rushJoueur(depart) {
   const go = commander(null, []);
   jusqua(depart, hasard(0, 60)); go();
-  while (Date.now() < depart + 300000 / VITESSE) { envoyer(reqRpc("mes_commandes_livraison", {}, "mes_commandes")); pause(8); }
+  while (Date.now() < depart + 300000 / VITESSE) { envoyer(reqRpc("mes_commandes_livraison", {}, "mes_commandes")); pause(15); }
 }
 function rushAdmin(n, depart) {
   envoyer(reqRpc("admin_choisir_lieu", { p_lieu: ["pinede", "basse_meuh", "exte"][n % 3] }, "admin_lieu", [200, 204]));
@@ -181,12 +196,13 @@ function rushAdmin(n, depart) {
 function melange(depart) {
   const actions = [accueil, accueil, defis, classement, scanner, scanner,
     () => envoyer(reqRpc("menu_liste", {}, "menu")),
-    () => envoyer(reqRpc("equipes_stats", {}, "equipes")),
-    () => envoyer(reqRpc("jeu_score", { p_jeu: "invaders", p_score: Math.floor(Math.random() * 2500) }, "jeu")),
+    () => envoyerTout(garder("equipes", 60, reqRpc("equipes_stats", {}, "equipes"))),
+    () => { envoyer(reqRpc("jeu_score", { p_jeu: "invaders", p_score: Math.floor(Math.random() * 2500) }, "jeu")); oublierScores(); },
     () => { envoyer(reqRpc("wordle_etat", {}, "wordle")); envoyer(reqRpc("wordle_essai", { p_mot: choix(["BEACH", "OCEAN", "TACOS", "WAVES"]) }, "wordle")); }];
   const fin = depart + DUREE_MIN * 60000 / VITESSE;
   jusqua(depart, hasard(0, DUREE_MIN * 20));          // arrivée progressive sur le premier tiers
-  while (Date.now() < fin) { choix(actions)(); pause(hasard(20, 40)); }
+  let tour = 0;
+  while (Date.now() < fin) { incarner(tour++); choix(actions)(); pause(hasard(20, 40) / sessions.length); }
 }
 function stock(depart) {
   const go = commander("Test stock limité", ["rupture"]);
@@ -196,10 +212,14 @@ function stock(depart) {
 export default function (data) {
   const vu = exec.vu.idInTest;
   if (SCENARIO === "lancement") { lancement(vu, data.debut); return; }
-  const estAdmin = vu <= PLAN.admins, compte = estAdmin ? vu : NB_COMPTES_ADMIN + vu - PLAN.admins;
-  jusqua(data.debut, vu / CONNEXIONS_PAR_S);
-  seConnecter(compte, "preparation");
-  const depart = data.debut + (TOTAL / CONNEXIONS_PAR_S + 15) * 1000 / VITESSE;     // tout le monde part ensemble
+  const estAdmin = vu <= PLAN.admins, rang = vu - PLAN.admins, vusJoueurs = TOTAL - PLAN.admins;
+  for (let i = 0; i < PAR_VU; i++) {
+    if (!estAdmin && rang + i * vusJoueurs > PLAN.joueurs) break;
+    jusqua(data.debut, (vu + i * vusJoueurs) / CONNEXIONS_PAR_S);
+    seConnecter(estAdmin ? vu : NB_COMPTES_ADMIN + rang + i * vusJoueurs, "preparation");
+    sessions.push([jeton, monId, {}]);
+  }
+  const depart = data.debut + ((PLAN.joueurs + PLAN.admins) / CONNEXIONS_PAR_S + 15) * 1000 / VITESSE;     // tout le monde part ensemble
   if (SCENARIO === "ouverture") ouverture(depart);
   if (SCENARIO === "rush") { if (estAdmin) rushAdmin(vu, depart); else rushJoueur(depart); }
   if (SCENARIO === "melange") melange(depart);

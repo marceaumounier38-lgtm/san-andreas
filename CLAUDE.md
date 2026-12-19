@@ -35,6 +35,7 @@
 11. `livraison.sql` (lieu de livraison des commandes, lieu de travail des admins)
 12. `livraison2.sql` (correction de la file d'attente par lieu)
 13. `livraison3.sql` (adresses Exté, complément et position GPS)
+14. `accueil.sql` (écran d'accueil en une seule requête) : **à lancer avant le push de l'appli**
 
 Tout nouveau changement de base passe par un nouveau script SQL séparé, sans modifier les anciens.
 
@@ -65,7 +66,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
 - [ ] Définir le seuil de points des articles cachés du menu.
-- [ ] **Test de charge** : paliers 50 et 200 faits, **palier 1000 à lancer** (voir la section « Test de charge »).
+- [ ] **Test de charge** : paliers 50 et 200 réussis, **palier 1000 échoué** : mémoire insuffisante sur l'offre gratuite, à refaire sur une machine payante (voir la section « Test de charge »).
 - [ ] Monter les limites d'inscription sur la **vraie base** avant le 27 janvier (Authentication > Rate Limits : inscriptions 1000, jetons 2000), puis les baisser après le lancement.
 - [ ] **Boutique + avatar** (habits, icônes…) payés en dollars, avec des prix réglés pour que certains articles restent abordables. Les dessins de l'avatar ne sont pas encore choisis.
 - [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
@@ -88,8 +89,12 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 | Processeur maximum | 21,44 % | 34,12 % |
 | Swap maximum | 355 Mo (350 avant le test) | 431,52 Mo (315 après le test) |
 
-- À surveiller : la mémoire (le swap monte avec le nombre de joueurs). Décider d'une offre payante seulement après le palier 1000.
-- **Pour reprendre** : `preparation.sql` a déjà été relancé après le palier 200. Demander l'accord avant de lancer le palier 1000 (environ 45 min). Noter le swap juste avant, puis les maximums du processeur et du swap.
+- **Palier 1000 (avant allègement)** : inscriptions (95 % en moins de 0,16 s) et rush repas (0,06 s, 300 commandes) sans erreur. **Usage mélangé échoué** : après une dizaine de minutes, la base a cessé de répondre environ 8 minutes (8,7 % d'erreurs), puis est revenue seule. Données intactes (`verification.sql` tout OK). Maximums : processeur 88,64 %, swap 629 Mo, Disk IO 0,9 %. Cause probable : machine gratuite trop petite.
+- **Allègement** : accueil en 1 requête au lieu de 7 (`accueil.sql`), défis, classement et équipes gardés quelques secondes à quelques minutes dans l'appli (fonction `garder`), suivi des commandes toutes les 15 s au lieu de 8.
+- **Palier 1000 refait avec l'appli allégée (19 décembre, 15 h 20)** : encore échoué. Blocage à 15 h 31, 20 % de requêtes sans réponse, arrêt automatique ; la base revient seule 2 minutes après. `verification.sql` tout OK. `ouverture` (complet) et `stock` restent à faire à 1000.
+- **Cause très probable : manque de mémoire vive.** La machine gratuite n'a qu'environ 410 Mo, déjà dépassés au repos (plus de 500 Mo de swap). Pendant le blocage, le processeur passe jusqu'à 80 % de son temps à attendre le disque (IOwait). Logs Postgres : ni redémarrage, ni « out of memory », ni « too many connections » (8 à 15 connexions). Les erreurs `participations_pkey` viennent des doubles scans volontaires du test.
+- **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql` est lancé dans le projet test, pas encore sur la vraie base.
+- Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.
 - Non couverts par ce test : le Wi-Fi de l'école, les téléphones et la recherche d'adresse de l'IGN. Prévoir un essai réel à 25 vers le 15 janvier.
 
 ## Points d'attention

@@ -576,6 +576,7 @@
     if (res.error) return erreur(traduire(res.error));
     if (!res.data.session) return erreur("Compte créé mais pas connecté : désactive « Confirm email » dans Supabase.");
     $("code").value = "";
+    memoire.clear();
     aller("accueil");
     if (modeInscription) { monEquipe = null; ouvrirEquipes(true); }   // choix d'équipe juste après l'inscription
   }
@@ -587,37 +588,44 @@
 
     $("auth").classList.add("hidden");
     $("accueil").classList.remove("hidden");
-    const id = session.user.id;
     traiterJetonEnAttente();
-    verifierAdmin(session.user.id);
+    $("initiale").textContent = (session.user.user_metadata.pseudo || "?")[0].toUpperCase();
 
-    const [moi, cl, valides, sd, eq, mp] = await Promise.all([
-      db.from("profiles").select("pseudo,score").eq("id", id).single(),
-      db.from("classement").select("rang").eq("id", id).maybeSingle(),
-      db.from("participations").select("defi_id", { count: "exact", head: true })
-        .eq("user_id", id).not("validated_at", "is", null),
-      db.rpc("mon_solde"),
-      db.from("equipes").select("id,nom,couleur").order("id"),
-      db.from("profiles").select("equipe_id").eq("id", id).maybeSingle()
-    ]);
-    equipesListe = (!eq.error && eq.data) ? eq.data : [];
-    monEquipe = (!mp.error && mp.data && mp.data.equipe_id != null) ? mp.data.equipe_id : null;
+    // une seule requête pour tout l'écran (fonction accueil.sql)
+    const { data: moi, error } = await db.rpc("accueil");
+    if (error || !moi) { message("Chargement impossible : " + (error ? error.message : "réessaie")); return; }
+    admin = moi.is_admin;
+    $("nav-admin").classList.toggle("hidden", !admin);
+    equipesListe = moi.equipes;
+    monEquipe = moi.equipe_id;
     afficherEquipe();
-    const err = moi.error || valides.error;
-    if (err) message("Chargement impossible : " + err.message);
-
-    const pseudo = moi.data ? moi.data.pseudo : (session.user.user_metadata.pseudo || "?");
-    const score = moi.data ? moi.data.score : 0;
-    const rang = cl.data ? cl.data.rang : null;
+    const { pseudo, score, rang } = moi;
     const niveau = [...niveaux].reverse().find(n => score >= n.min);
 
     $("points").textContent = score;
-    $("defis").textContent = valides.count ?? 0;
+    $("defis").textContent = moi.defis;
     $("rang").textContent = rang ? etiquetteRang(rang) : "-";
-    $("solde").textContent = (!sd.error && sd.data) ? dollars(sd.data.solde) : "-";
+    $("solde").textContent = dollars(moi.solde);
     $("niveau").textContent = niveau.nom;
     $("initiale").textContent = pseudo[0].toUpperCase();
   }
+
+  // ===== MÉMOIRE COURTE =====
+  // Garde une réponse de Supabase quelques secondes : revenir sur un écran ne relance pas la même requête.
+  // Les erreurs ne sont jamais gardées.
+  const memoire = new Map();
+  function garder(cle, secondes, charger) {
+    const m = memoire.get(cle);
+    if (m && Date.now() < m.fin) return m.reponse;
+    const reponse = Promise.resolve(charger());
+    const entree = { reponse, fin: Date.now() + secondes * 1000 };
+    memoire.set(cle, entree);
+    const oublierSiErreur = r => { if ((!r || r.error) && memoire.get(cle) === entree) memoire.delete(cle); };
+    reponse.then(oublierSiErreur, () => oublierSiErreur(null));
+    return reponse;
+  }
+  const oublier = (...cles) => cles.forEach(c => memoire.delete(c));
+  const oublierScores = () => oublier("classement", "ma-place", "mosaiques", "equipes");   // après un gain de points
 
   // ===== NAVIGATION ENTRE LES ÉCRANS =====
   const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu"];
@@ -658,9 +666,9 @@
     const { data: { session } } = await db.auth.getSession();
     if (!session) return;
     const [defis, parts, mosaiques] = await Promise.all([
-      db.from("defis").select("id,titre,description,difficulte,points"),
+      garder("defis", 300, () => db.from("defis").select("id,titre,description,difficulte,points")),
       db.from("participations").select("defi_id,validated_at").eq("user_id", session.user.id),
-      db.rpc("mosaiques_stats")
+      garder("mosaiques", 60, () => db.rpc("mosaiques_stats"))
     ]);
     const mo = mosaiques;
     if (mo.error && admin) message("Mosaïques : " + mo.error.message);
@@ -703,14 +711,14 @@
     if (!session) return;
     const monId = session.user.id;
 
-    const top = await db.from("classement").select("id,pseudo,score,rang")
-      .order("rang").order("pseudo").limit(50);
+    const top = await garder("classement", 30, () => db.from("classement").select("id,pseudo,score,rang")
+      .order("rang").order("pseudo").limit(50));
     if (top.error) { liste.replaceChildren(el("p", "vide", "Chargement impossible : " + top.error.message)); return; }
 
     const lignes = top.data.map(l => ({ ...l }));
     let horsTop = null;
     if (!lignes.some(l => l.id === monId)) {
-      const moi = await db.from("classement").select("id,pseudo,score,rang").eq("id", monId).maybeSingle();
+      const moi = await garder("ma-place", 30, () => db.from("classement").select("id,pseudo,score,rang").eq("id", monId).maybeSingle());
       if (moi.data) horsTop = moi.data;
     }
     if (!lignes.length && !horsTop) { liste.replaceChildren(el("p", "vide", "Personne au classement pour le moment.")); return; }
@@ -729,11 +737,6 @@
 
   // ===== ESPACE ADMIN =====
   let admin = false, defiEdite = null;
-  async function verifierAdmin(id) {
-    const r = await db.from("profiles").select("is_admin").eq("id", id).single();
-    admin = !!(r.data && r.data.is_admin);
-    $("nav-admin").classList.toggle("hidden", !admin);
-  }
 
   async function chargerAdmin() {
     const liste = $("liste-admin");
@@ -797,6 +800,7 @@
     });
     if (error) { $("f-erreur").textContent = "Erreur : " + error.message; return; }
     $("form-modal").classList.add("hidden");
+    oublier("defis", "mosaiques");
     chargerAdmin();
   });
 
@@ -805,6 +809,7 @@
     const { error } = await db.rpc("admin_supprimer_defi", { p_id: defiEdite.id });
     if (error) { $("f-erreur").textContent = "Erreur : " + error.message; return; }
     $("form-modal").classList.add("hidden");
+    oublier("defis", "mosaiques");
     chargerAdmin();
   });
 
@@ -1055,7 +1060,7 @@
       }
       return c1;
     }));
-    if (r.data.some(c => EN_COURS.includes(c.statut))) surveiller("mes", menuMes, 8);
+    if (r.data.some(c => EN_COURS.includes(c.statut))) surveiller("mes", menuMes, 15);
     else { clearInterval(menuTimer); menuTimer = null; }
   }
 
@@ -1320,6 +1325,7 @@
     if (wSaisie.length !== 5) { $("w-msg").textContent = "Il faut 5 lettres."; return; }
     wOccupe = true;
     const { data, error } = await db.rpc("wordle_essai", { p_mot: wSaisie });
+    if (data && data.points) oublierScores();
     wOccupe = false;
     if (error) { $("w-msg").textContent = "Erreur : " + error.message; return; }
     if (data.statut === "invalide") { $("w-msg").textContent = "Mot invalide."; return; }
@@ -1481,6 +1487,7 @@
     $("si-rejouer").classList.remove("hidden");
     $("si-msg").textContent = "Partie terminée ! Score : " + score + ". Enregistrement…";
     const { data, error } = await db.rpc("jeu_score", { p_jeu: "invaders", p_score: score });
+    oublierScores();
     $("si-msg").textContent = error
       ? "Score : " + score + " (erreur : " + error.message + ")"
       : "Score : " + score + " → " + data.points_partie + " pt" + (data.points_partie > 1 ? "s" : "") + ". Total du jour : " + data.points_jour + " / 5.";
@@ -1600,7 +1607,7 @@
     $("eq-rejoindre").classList.add("hidden");
     equipeChoisie = null;
     $("eq-liste").replaceChildren(el("p", "vide", "Chargement…"));
-    const r = await db.rpc("equipes_stats");
+    const r = await garder("equipes", 60, () => db.rpc("equipes_stats"));
     if (r.error) { $("eq-liste").replaceChildren(el("p", "vide", "Équipes indisponibles : " + r.error.message)); return; }
     dessinerEquipes(r.data, apresInscription);
   }
@@ -1640,6 +1647,7 @@
     if (error) { $("eq-erreur").textContent = "Erreur : " + error.message; return; }
     if (data.statut === "rejoint" || data.statut === "deja_equipe") {
       monEquipe = data.equipe_id;
+      oublier("equipes");
       afficherEquipe();
       const e = equipesListe.find(x => x.id === monEquipe);
       message(data.statut === "rejoint" ? "Bienvenue chez " + (e ? e.nom : "ton équipe") + " !" : "Tu fais déjà partie d'une équipe.");
@@ -1711,6 +1719,7 @@
     if (!/^[0-9a-f]{32}$/.test(token)) return afficherResultat({ statut: "inconnu" });
     $("scan-info").textContent = "Vérification…";
     const { data, error } = await db.rpc("scanner_defi", { p_token: token });
+    oublierScores();
     afficherResultat(error ? { statut: "erreur", message: error.message } : data);
   }
 
@@ -1755,7 +1764,7 @@
     b.addEventListener("click", () => message(b.dataset.bientot)));
   $("scan").addEventListener("click", ouvrirScanner);
   $("initiale").addEventListener("click", async () => {
-    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); oublierAdresses(); ouvrirAccueil(); }
+    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); memoire.clear(); oublierAdresses(); ouvrirAccueil(); }
   });
 
   ouvrirAccueil();
