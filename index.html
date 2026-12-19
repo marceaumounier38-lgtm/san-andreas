@@ -268,6 +268,12 @@
   #l-lieux { margin: 0; }
   #l-lieux button { flex: 1; padding: 10px 6px; white-space: nowrap; }
   .adresse { color: var(--or); font-weight: 700; overflow-wrap: anywhere; }
+  #l-suggestions button { display: block; width: 100%; margin-top: 6px; padding: 12px; border: 2px solid rgba(245,233,200,.4); border-radius: 10px;
+    background: rgba(255,208,74,.12); color: var(--creme); font: 500 17px "Barlow", sans-serif; text-align: left; cursor: pointer; }
+  #l-info { margin-top: 8px; font-size: 14px; line-height: 1.35; opacity: .85; }
+  #livraison-modal input { font-size: 18px; }
+  .gps { display: flex; gap: 8px; margin-top: 10px; }
+  .gps a { flex: 1; padding: 10px 4px; border: 2px solid var(--or); border-radius: 10px; color: var(--or); font: 700 15px "Barlow", sans-serif; text-align: center; text-decoration: none; white-space: nowrap; }
   .mon-lieu { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 18px; }
   .carte .actions button { flex: 1; }
   .pied-carte { flex-wrap: wrap; }
@@ -434,7 +440,11 @@
     <h2 id="l-titre"></h2>
     <p id="l-prix" style="margin-top:6px;font-size:17px"></p>
     <div class="champ"><label>Où veux-tu être livré ?</label><div class="onglets" id="l-lieux"></div></div>
-    <div class="champ hidden" id="l-champ"><label for="l-adresse" id="l-label"></label><input id="l-adresse" autocomplete="off"></div>
+    <div class="champ exte hidden"><label for="l-commune">Commune</label><select id="l-commune"></select></div>
+    <div class="champ hidden" id="l-champ"><label for="l-adresse" id="l-label"></label><input id="l-adresse" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div id="l-suggestions"></div>
+      <p class="exte hidden" id="l-info" aria-live="polite"></p></div>
+    <div class="champ exte hidden"><label for="l-complement">Complément (facultatif)</label><input id="l-complement" maxlength="100" autocomplete="off" placeholder="Bâtiment, étage, code…"></div>
     <p id="l-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
     <button type="button" class="scan" id="l-ok">Commander</button>
     <div class="actions" style="justify-content:center"><button type="button" class="petit" id="l-annuler">Annuler</button></div>
@@ -807,9 +817,14 @@
   const LIEUX = {
     pinede:     { nom: "Pinède",     label: "Numéro d'appartement", max: 20 },
     basse_meuh: { nom: "Basse Meuh", label: "Numéro d'appartement", max: 20 },
-    exte:       { nom: "Exté",       label: "Adresse complète",     max: 200 }
+    exte:       { nom: "Exté",       label: "Numéro et rue",        max: 150 }
   };
   const texteLivraison = c => LIEUX[c.lieu].nom + " · " + (c.lieu === "exte" ? "" : "appt ") + c.adresse;
+  // Communes livrées : Alès et celles qui la touchent (code INSEE, mêmes codes que dans livraison3.sql)
+  const COMMUNES = {
+    "30007": "Alès", "30077": "Cendras", "30243": "Saint-Christol-lez-Alès", "30259": "Saint-Hilaire-de-Brethmas",
+    "30270": "Saint-Jean-du-Pin", "30284": "Saint-Martin-de-Valgalgues", "30294": "Saint-Privat-des-Vieux"
+  };
   const statutsConnus = new Map();     // pour prévenir le joueur quand sa commande devient « prête »
 
   const prixTexte = p => p > 0 ? dollars(p) : "Gratuit";
@@ -818,7 +833,7 @@
     return m < 1 ? "à l'instant" : "il y a " + m + " min";
   };
   const erreurMenu = err => $("menu-corps").replaceChildren(el("p", "vide",
-    "Erreur : " + err.message + " (as-tu lancé menu.sql puis livraison.sql dans Supabase ?)"));
+    "Erreur : " + err.message + " (as-tu lancé menu.sql puis livraison.sql, livraison2.sql et livraison3.sql dans Supabase ?)"));
   const bouton = (texte, classe, action) => {
     const b = el("button", classe, texte); b.type = "button"; b.addEventListener("click", action); return b;
   };
@@ -885,11 +900,84 @@
       return b;
     }));
     $("l-champ").classList.toggle("hidden", !lieu);
+    document.querySelectorAll("#livraison-modal .exte").forEach(e => e.classList.toggle("hidden", lieu !== "exte"));
+    viderSuggestions();
     $("l-erreur").textContent = "";
     if (!lieu) return;
     $("l-label").textContent = LIEUX[lieu].label;
     $("l-adresse").maxLength = LIEUX[lieu].max;
     $("l-adresse").value = adresses[lieu] || "";
+    infoAdresse();
+  }
+
+  // ----- Recherche d'adresse (Exté) : Base Adresse Nationale, service public gratuit de l'IGN -----
+  // Si le service ne répond pas, rien n'est bloqué : le joueur envoie l'adresse qu'il a tapée.
+  let adresseGps = null;          // { texte, commune, lat, lon } de la suggestion choisie ; lat = null si numéro inconnu
+  let rechercheTimer = null, rechercheNumero = 0;
+  $("l-commune").append(...Object.entries(COMMUNES).map(([code, nom]) => new Option(nom, code)));
+  $("l-commune").value = "30007";
+
+  function viderSuggestions() {
+    clearTimeout(rechercheTimer); rechercheNumero++;     // une réponse encore en route sera ignorée
+    $("l-suggestions").replaceChildren();
+  }
+  // La suggestion choisie ne compte plus si le joueur a changé le texte ou la commune ensuite
+  const gpsValable = () => adresseGps && adresseGps.texte === $("l-adresse").value.trim()
+    && adresseGps.commune === $("l-commune").value ? adresseGps : null;
+  function infoAdresse() {
+    const g = gpsValable();
+    $("l-info").textContent = !g ? "Choisis ton adresse dans la liste. Si elle n'y est pas, écris-la en entier. (Recherche : Base Adresse Nationale, IGN)"
+      : g.lat !== null ? "Adresse trouvée ✓" : "Rue trouvée, mais pas le numéro exact : vérifie que ton numéro est bien écrit.";
+  }
+  function preparerRecherche() {
+    viderSuggestions();
+    if (lieuChoisi !== "exte") return;
+    infoAdresse();
+    rechercheTimer = setTimeout(chercherAdresse, 400);   // on attend une pause dans la frappe
+  }
+  $("l-adresse").addEventListener("input", preparerRecherche);
+  $("l-commune").addEventListener("change", preparerRecherche);
+
+  async function chercherAdresse() {
+    const texte = $("l-adresse").value.trim(), commune = $("l-commune").value, numero = rechercheNumero;
+    if (texte.length < 3 || gpsValable()) return;
+    const arret = new AbortController(), delai = setTimeout(() => arret.abort(), 5000);
+    let trouves = [];
+    try {
+      const rep = await fetch("https://data.geopf.fr/geocodage/search?autocomplete=1&limit=5&citycode=" + commune
+        + "&q=" + encodeURIComponent(texte), { signal: arret.signal });
+      if (rep.ok) trouves = (await rep.json()).features || [];
+    } catch (e) { /* service indisponible : le joueur continue à la main */ }
+    clearTimeout(delai);
+    if (numero !== rechercheNumero) return;              // le joueur a continué à taper
+    const tape = (texte.match(/^\d+\s*(?:bis|ter|quater|[a-d])?\b/i) || [""])[0];
+    $("l-suggestions").replaceChildren(...trouves
+      .filter(f => ["housenumber", "street", "locality"].includes(f.properties.type) && f.properties.citycode === commune)
+      .map(f => {
+        const exact = f.properties.type === "housenumber";
+        const ligne = exact || !tape ? f.properties.name : tape + " " + f.properties.name;
+        return bouton(ligne, "", () => {
+          const [lon, lat] = f.geometry.coordinates;
+          $("l-adresse").value = ligne;
+          adresseGps = { texte: ligne, commune, lat: exact ? lat : null, lon: exact ? lon : null };
+          viderSuggestions(); infoAdresse();
+          $("l-erreur").textContent = "";
+        });
+      }));
+  }
+
+  // Liens GPS pour l'admin : position exacte si on l'a, sinon recherche de l'adresse écrite
+  function liensGps(c) {
+    const exact = c.lat != null && c.lon != null;
+    const texte = /\b30\d{3}\b/.test(c.adresse) ? c.adresse : c.adresse + ", 30100 Alès";
+    const but = encodeURIComponent(exact ? c.lat + "," + c.lon : texte);
+    const boite = el("div", "gps");
+    [["Google Maps", "https://www.google.com/maps/dir/?api=1&destination=" + but],
+     ["Plans", "https://maps.apple.com/?dirflg=d&daddr=" + but],
+     ["Waze", "https://waze.com/ul?navigate=yes&" + (exact ? "ll=" : "q=") + but]].forEach(([nom, url]) => {
+      const a = el("a", "", nom); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; boite.append(a);
+    });
+    return boite;
   }
 
   function commander(i) {
@@ -899,7 +987,10 @@
     choisirLieu(lieuChoisi);
     $("livraison-modal").classList.remove("hidden");
   }
-  function oublierAdresses() { lieuChoisi = null; adresses = {}; $("l-adresse").value = ""; }
+  function oublierAdresses() {
+    lieuChoisi = null; adresses = {}; adresseGps = null;
+    $("l-adresse").value = ""; $("l-complement").value = ""; $("l-commune").value = "30007";
+  }
   $("l-annuler").addEventListener("click", () => $("livraison-modal").classList.add("hidden"));
   $("l-ok").addEventListener("click", envoyerCommande);
 
@@ -907,12 +998,15 @@
     const adresse = $("l-adresse").value.trim();
     if (!lieuChoisi) { $("l-erreur").textContent = "Choisis un lieu de livraison."; return; }
     if (adresse.length < (lieuChoisi === "exte" ? 5 : 1)) {
-      $("l-erreur").textContent = lieuChoisi === "exte" ? "Écris ton adresse complète." : "Écris ton numéro d'appartement.";
+      $("l-erreur").textContent = lieuChoisi === "exte" ? "Écris ton numéro et ta rue." : "Écris ton numéro d'appartement.";
       return;
     }
     $("l-ok").disabled = true;     // évite de commander deux fois en tapant deux fois
-    const { data, error } = await db.rpc("commander_livraison",
-      { p_item_id: String(articleCommande.id), p_lieu: lieuChoisi, p_adresse: adresse });
+    const p_item_id = String(articleCommande.id), gps = gpsValable();
+    const { data, error } = lieuChoisi === "exte"
+      ? await db.rpc("commander_exte", { p_item_id, p_commune: $("l-commune").value, p_adresse: adresse,
+          p_complement: $("l-complement").value.trim(), p_lat: gps ? gps.lat : null, p_lon: gps ? gps.lon : null })
+      : await db.rpc("commander_livraison", { p_item_id, p_lieu: lieuChoisi, p_adresse: adresse });
     $("l-ok").disabled = false;
     if (error) { $("l-erreur").textContent = "Erreur : " + error.message; return; }
     if (data.statut === "lieu_invalide" || data.statut === "adresse_invalide") {
@@ -1009,6 +1103,11 @@
       const carte = el("div", "carte" + (c.statut === "prete" ? " prete" : ""));
       carte.append(el("h3", "", "N° " + c.id + " · " + c.nom_item));
       carte.append(el("p", "adresse", c.lieu ? texteLivraison(c) : "Lieu non précisé"));
+      if (c.complement) carte.append(el("p", "", "Complément : " + c.complement));
+      if (c.lieu === "exte") {
+        if (c.lat == null) carte.append(el("p", "", "Numéro non vérifié : contrôle l'adresse dans le GPS."));
+        carte.append(liensGps(c));
+      }
       carte.append(el("p", "", c.pseudo + " · " + ilYa(c.created_at)));
       const pied = el("div", "pied-carte");
       pied.append(el("span", "st st-" + c.statut, STATUTS[c.statut]), el("span", "", prixTexte(c.prix)));
