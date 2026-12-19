@@ -78,7 +78,10 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] Monter les limites d'inscription sur la **vraie base** avant le 27 janvier (Authentication > Rate Limits : inscriptions 1000, jetons 2000), puis les baisser après le lancement.
 - [ ] **Boutique + avatar** (habits, icônes…) payés en dollars, avec des prix réglés pour que certains articles restent abordables. Les dessins de l'avatar ne sont pas encore choisis.
 - [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
-- [ ] Écrire les **vrais défis** et **imprimer les QR codes**.
+- [ ] Écrire les **vrais défis** et **imprimer les QR codes**. **En attente de l'accord des collègues (19 décembre 2026)** : me demander où ça en est.
+  - À décider avec eux : idées et lieux, nombre de défis (conseil de Claude : 20 à 30, plus 5 mosaïques cachées), nombre de membres disponibles chaque jour pour montrer les QR codes de validation.
+  - **Ne jamais écrire les vrais défis dans le dépôt, il est public** : les créer directement dans l'espace admin.
+- [ ] **Offre Supabase Pro, vers le 5 janvier 2027** (25 $ par mois, dont 10 $ de crédit machine) : choisir **Small (2 Go)** à part pour chaque projet, soit environ 30 $ le mois pour la vraie base seule, hors taxes. Le « Spend Cap » ne couvre pas les machines : supprimer `san-andreas-test` dès le palier 1000 réussi. Repasser en gratuit après la campagne, avant le renouvellement (vers le 5 février).
 - [ ] (Idée à étudier) Capacitor pour transformer la web app en vraie application.
 
 ## Test de charge (état au 19 décembre 2026)
