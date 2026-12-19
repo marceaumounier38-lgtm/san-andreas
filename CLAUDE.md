@@ -26,14 +26,14 @@
 2. `correctifs_droits.sql` (droits de lecture)
 3. `admin.sql` (espace admin ; toujours avant `suite.sql`, qui remplace `admin_stats`)
 4. `defis.sql` (défis de TEST, à supprimer avant la campagne)
-5. `jeux.sql` (mini-jeux) : **ne pas mettre dans le dépôt, il est public** (mots et formule du Wordle)
+5. `jeux.sql` (mini-jeux) : **ne pas mettre dans le dépôt, il est public** (mots et formule du Wordle ; ignoré par `.gitignore`)
 6. `suite.sql` (mosaïques cachées, admins hors classement)
 7. `monnaie.sql` (dollars)
 8. `equipes.sql` (équipes)
 9. `menu.sql` (menu et commandes ; si relancé, relancer ensuite `livraison.sql` puis `livraison2.sql`)
 10. `seuil_invaders.sql` (seuils de San Invaders ; toujours après `suite.sql`)
 11. `livraison.sql` (lieu de livraison des commandes, lieu de travail des admins)
-12. `livraison2.sql` (correction de la file d'attente par lieu) : **à lancer**
+12. `livraison2.sql` (correction de la file d'attente par lieu)
 
 Tout nouveau changement de base passe par un nouveau script SQL séparé, sans modifier les anciens.
 
@@ -54,9 +54,13 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Menu à 3 tirets** (en haut) : Boutique (pas encore codée), Équipes, Menu.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
+- **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
 - L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
 
 ## Reste à faire
+- [ ] Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
+- [ ] Supprimer les défis de test (`defis.sql`) avant la campagne.
+- [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
 - [ ] Définir le seuil de points des articles cachés du menu.
 - [ ] **Test de charge** (~1000 utilisateurs simultanés possibles).
