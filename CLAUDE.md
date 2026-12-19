@@ -1,0 +1,64 @@
+# CLAUDE.md — Appli « San Andreas » (nom de code NASDAS)
+
+## Contexte
+- Groupe de 25 élèves de l'École des Mines d'Alès (vrai nom : **San Andreas**, thème West Coast américain, couleurs coucher de soleil) candidat au futur bureau des élèves.
+- L'appli sert pendant la **semaine de campagne, qui commence le 27 janvier 2027**, et doit tenir **~1000 utilisateurs** (toute l'école).
+- Une étape obligatoire de la campagne est une **distribution gratuite de repas** : les utilisateurs gagnent des points avec des défis et des mini-jeux, et commandent des produits du menu.
+- Nom affiché de l'appli : **San Andreas** (le titre est une image PNG, pas du texte).
+
+## Façon de travailler avec moi
+- Je suis élève ingénieur généraliste. J'ai des bases en Java et je suis plus à l'aise en Python. Le JavaScript et le SQL doivent m'être expliqués simplement.
+- **Reste toujours objectif sur la faisabilité** : si une idée est trop compliquée ou risquée pour la date limite, dis-le clairement.
+- **N'hésite pas à proposer des idées** pour rendre l'appli plus agréable.
+- Réponds en français.
+- Avant un `git push`, résume ce qui a changé. Si une étape demande une action dans Supabase (script SQL à lancer), dis-le explicitement et donne l'ordre.
+
+## Stack technique
+- **PWA en JavaScript** (site installable sur l'écran d'accueil), principalement dans `index.html`.
+- **Supabase** pour la base de données et la logique : https://jtwucynbqumcsaqhmgnu.supabase.co (clé publishable dans `index.html`, à ne jamais remplacer par la clé secrète).
+- **Hébergement sur GitHub Pages**. Je travaille dans **GitHub Codespaces** et je déploie avec `git add` / `commit` / `push`.
+- Je teste sur **iPhone** (Safari / web app installée) et **Android** ; je dois avoir une expérience aussi identique que possible sur les deux.
+- Fichiers d'installation PWA (manifest, icônes) déjà en place.
+- Outil interne : `générateur-qr.html` pour générer les QR codes.
+
+## Scripts SQL (déjà lancés dans Supabase, dans cet ordre)
+1. `supabase_schema.sql` (comptes, défis, scores)
+2. `jeux.sql` (mini-jeux)
+3. `suite.sql` (mosaïques cachées, admins hors classement)
+4. `monnaie.sql` (dollars)
+5. `equipes.sql` (équipes)
+6. `menu.sql` (menu et commandes)
+
+Tout nouveau changement de base passe par un nouveau script SQL séparé, sans modifier les anciens.
+
+## Fonctionnalités en place
+- **Comptes** : pseudo unique + code à 4 chiffres. Inscription, connexion et déconnexion fonctionnent.
+- **Accueil** : derniers défis, score du joueur et solde en dollars.
+- **Barre du bas fixe** : Accueil, Défis, Scan (caméra), Classement, Mini-jeux. Elle doit rester fixe sur iPhone (bug déjà corrigé quand elle sautait à chaque changement d'onglet, puis quand un espace apparaissait en dessous : à surveiller).
+- **Défis** : créés par un admin. Un scan de QR code permet soit de **commencer** un défi, soit de le **valider** (ce qui donne les points).
+  - Barème : facile = 10, moyen = 25, difficile = 50, très difficile = 100 points.
+  - Anti-fraude : certains QR codes ne sont montrés que par un membre du groupe.
+- **Mosaïques cachées (« Invaders cachés »)** : QR codes cachés sur le campus, absents de l'onglet Défis, **150 points**, scannables une seule fois par personne. Ce sont des bonus, peu nombreux par rapport aux défis.
+- **Classement** : les **admins n'apparaissent pas**.
+- **Espace admin** : créer, modifier et désactiver les défis, voir les QR codes, statistiques.
+- **Mini-jeux** (moins de points que les défis, scores arrondis, **5 points maximum**) :
+  - **Wordle** sur le vocabulaire West Coast (mots anglais).
+  - **San Invaders** : un vrai jeu de tir type Space Invaders en pixel art rétro. Seuils : 350 = 1 pt, 600 = 2, 1000 = 3, 1500 = 4, 2000 = 5.
+- **Monnaie « dollars »** : séparée du classement, **100 points = 1 dollar**.
+- **Menu à 3 tirets** (en haut) : Boutique (pas encore codée), Équipes, Menu.
+- **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
+- **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
+- L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
+
+## Reste à faire
+- [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
+- [ ] Définir le seuil de points des articles cachés du menu.
+- [ ] **Test de charge** (~1000 utilisateurs simultanés possibles).
+- [ ] **Boutique + avatar** (habits, icônes…) payés en dollars, avec des prix réglés pour que certains articles restent abordables. Les dessins de l'avatar ne sont pas encore choisis.
+- [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
+- [ ] Écrire les **vrais défis** et **imprimer les QR codes**.
+- [ ] (Idée à étudier) Capacitor pour transformer la web app en vraie application.
+
+## Points d'attention
+- En cas d'erreur `git push` « non-fast-forward » : faire d'abord `git pull --rebase`, puis recommencer le push.
+- La logique sensible (attribution des points, scans uniques, statut admin) doit être protégée côté Supabase (règles RLS / fonctions), pas seulement dans le JavaScript.
