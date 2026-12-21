@@ -205,6 +205,13 @@
   .coche input { width: 22px; height: 22px; }
   .bas button { min-width: 0; }
 
+  /* ===== AIDE VSS ===== */
+  #vue-vss h3.section { margin: 26px 0 12px; font: 700 20px "Barlow", sans-serif; }
+  #vue-vss .intro { font-size: 17px; line-height: 1.4; }
+  #vue-vss .numero { margin-top: 6px; font-size: 20px; font-weight: 700; color: var(--or); }
+  #vue-vss a.petit { flex: 1; padding: 12px; text-align: center; text-decoration: none; }
+  #vue-vss a.appel { background: var(--rouge); }
+
   /* ===== MINI-JEUX ===== */
   .plein { position: fixed; inset: 0; z-index: 55; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
     padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
@@ -376,6 +383,7 @@
         <button type="button" role="menuitem" id="menu-boutique">Boutique <small>mon avatar</small></button>
         <button type="button" role="menuitem" id="menu-equipes">Équipes <small id="menu-equipes-info"></small></button>
         <button type="button" role="menuitem" id="menu-classement">Classement <small>joueurs</small></button>
+        <button type="button" role="menuitem" id="menu-vss">Aide VSS <small>contacts</small></button>
         <button type="button" role="menuitem" id="menu-quitter">Se déconnecter</button>
       </div>
     </div>
@@ -427,6 +435,15 @@
     <h2 class="vue-titre">Menu</h2>
     <div class="onglets" id="menu-onglets"></div>
     <div id="menu-corps"></div>
+  </main>
+
+  <main id="vue-vss" class="hidden">
+    <h2 class="vue-titre">Aide VSS</h2>
+    <p class="intro">Victime ou témoin de violences sexistes ou sexuelles ? Tu peux joindre directement un responsable, à tout moment de la soirée.</p>
+    <h3 class="section">Responsables de la soirée</h3>
+    <div id="vss-contacts"></div>
+    <h3 class="section">Numéros nationaux</h3>
+    <div id="vss-urgences"></div>
   </main>
 
   <main id="vue-musique" class="hidden"><h2 class="vue-titre">Musique</h2><div id="liste-musique"></div></main>
@@ -542,6 +559,22 @@
     <div class="actions" style="justify-content:center">
       <button type="button" class="petit" id="m-annuler">Annuler</button>
       <button type="button" class="petit danger hidden" id="m-suppr">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div id="vss-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Contact VSS</h2>
+    <div class="champ"><label for="v-nom">Nom affiché</label><input id="v-nom" maxlength="60" autocomplete="off"></div>
+    <div class="champ"><label for="v-role">Rôle (facultatif)</label><input id="v-role" maxlength="80" autocomplete="off" placeholder="Responsable VSS, bar, entrée…"></div>
+    <div class="champ"><label for="v-tel">Téléphone</label><input id="v-tel" type="tel" maxlength="20" autocomplete="off"></div>
+    <label class="coche"><input type="checkbox" id="v-actif"> Affiché aux joueurs (joignable ce soir)</label>
+    <p id="v-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan" id="v-ok">Enregistrer</button>
+    <div class="actions" style="justify-content:center">
+      <button type="button" class="petit" id="v-annuler">Annuler</button>
+      <button type="button" class="petit danger hidden" id="v-suppr">Supprimer</button>
     </div>
   </div>
 </div>
@@ -718,7 +751,7 @@
   const oublierScores = () => oublier("classement", "ma-place", "mosaiques", "equipes");   // après un gain de points
 
   // ===== NAVIGATION ENTRE LES ÉCRANS =====
-  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu"];
+  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu", "vss"];
   let menuTimer = null;     // rafraîchissement automatique de l'écran Menu
   function aller(vue) {
     clearInterval(menuTimer); menuTimer = null;
@@ -731,6 +764,7 @@
     if (vue === "admin") chargerAdmin();
     if (vue === "jeux") chargerJeux();
     if (vue === "menu") chargerMenu();
+    if (vue === "vss") chargerVss();
     $("contenu").scrollTop = 0;
   }
   document.querySelectorAll(".bas button[data-vue]").forEach(b =>
@@ -1315,6 +1349,93 @@
 
   $("menu-resto").addEventListener("click", () => { fermerMenu(); menuOnglet = "commander"; aller("menu"); });
 
+  // ===== AIDE VSS =====
+  // Les contacts sont dans Supabase (vss.sql), jamais dans ce fichier : le dépôt est public.
+  // Une copie reste sur le téléphone pour que la liste s'affiche même sans réseau.
+  const VSS_COPIE = "sa-vss";
+  const URGENCES = [
+    { nom: "Police secours", role: "Danger immédiat", telephone: "17" },
+    { nom: "Urgence par SMS", role: "Si tu ne peux pas parler", telephone: "114", sms: true },
+    { nom: "SAMU", role: "Urgence médicale", telephone: "15" },
+    { nom: "Violences Femmes Info", role: "Écoute anonyme et gratuite, 24 h/24, pour les victimes et les témoins", telephone: "3919" }
+  ];
+  let vssEdite = null;
+
+  const oublierVss = () => { try { localStorage.removeItem(VSS_COPIE); } catch (e) {} };
+  const telLisible = t => /^0\d{9}$/.test(t) ? t.replace(/(\d{2})(?=\d)/g, "$1 ") : t;
+  const lienTel = (texte, classe, href) => { const a = el("a", classe, texte); a.href = href; return a; };
+
+  function carteVss(c) {
+    const carte = el("div", "carte" + (c.actif === false ? " fait" : ""));
+    carte.append(el("h3", "", c.nom + (c.actif === false ? " (masqué)" : "")));
+    if (c.role) carte.append(el("p", "", c.role));
+    carte.append(el("p", "numero", telLisible(c.telephone)));
+    const actions = el("div", "actions");
+    if (!c.sms) actions.append(lienTel("Appeler", "petit appel", "tel:" + c.telephone));
+    if (c.sms || c.telephone.length >= 10) actions.append(lienTel("SMS", "petit" + (c.sms ? " appel" : ""), "sms:" + c.telephone));
+    if (admin && c.id) actions.append(bouton("Modifier", "petit", () => ouvrirContactVss(c)));
+    carte.append(actions);
+    return carte;
+  }
+
+  function afficherContactsVss(contacts, avis) {
+    const blocs = contacts.map(carteVss);
+    if (avis) blocs.unshift(el("p", "vide", avis));
+    else if (!contacts.length) blocs.push(el("p", "vide", "Aucun responsable indiqué pour le moment. Utilise les numéros ci-dessous."));
+    if (admin) blocs.push(bouton("Nouveau contact", "scan", () => ouvrirContactVss(null)));
+    $("vss-contacts").replaceChildren(...blocs);
+  }
+
+  async function chargerVss() {
+    $("vss-urgences").replaceChildren(...URGENCES.map(carteVss));
+    let copie = null;
+    try { copie = JSON.parse(localStorage.getItem(VSS_COPIE)); } catch (e) {}
+    if (copie) afficherContactsVss(copie);      // affichage immédiat, puis mise à jour
+    else $("vss-contacts").replaceChildren(el("p", "vide", "Chargement…"));
+    const { data, error } = await db.rpc("vss_liste");
+    if (error) {
+      afficherContactsVss(copie || [], copie ? "Pas de connexion : dernière liste connue." : "Liste indisponible. Utilise les numéros ci-dessous.");
+      return;
+    }
+    try { localStorage.setItem(VSS_COPIE, JSON.stringify(data.filter(c => c.actif))); } catch (e) {}
+    afficherContactsVss(data);
+  }
+
+  function ouvrirContactVss(c) {
+    vssEdite = c;
+    $("v-nom").value = c ? c.nom : "";
+    $("v-role").value = c ? c.role : "";
+    $("v-tel").value = c ? telLisible(c.telephone) : "";
+    $("v-actif").checked = c ? c.actif : true;
+    $("v-suppr").classList.toggle("hidden", !c);
+    $("v-erreur").textContent = "";
+    $("vss-modal").classList.remove("hidden");
+  }
+  $("v-annuler").addEventListener("click", () => $("vss-modal").classList.add("hidden"));
+
+  $("v-ok").addEventListener("click", async () => {
+    const nom = $("v-nom").value.trim(), tel = $("v-tel").value.replace(/[^0-9+]/g, "");
+    if (!nom) { $("v-erreur").textContent = "Le nom est obligatoire."; return; }
+    if (!/^(0\d{9}|\+\d{8,15})$/.test(tel)) { $("v-erreur").textContent = "Numéro invalide (10 chiffres, ou +33…)."; return; }
+    const { error } = await db.rpc("admin_vss_enregistrer", {
+      p_id: vssEdite ? vssEdite.id : null, p_nom: nom, p_role: $("v-role").value.trim(),
+      p_telephone: tel, p_actif: $("v-actif").checked
+    });
+    if (error) { $("v-erreur").textContent = "Erreur : " + error.message; return; }
+    $("vss-modal").classList.add("hidden");
+    chargerVss();
+  });
+
+  $("v-suppr").addEventListener("click", async () => {
+    if (!confirm("Supprimer ce contact ?")) return;
+    const { error } = await db.rpc("admin_vss_supprimer", { p_id: vssEdite.id });
+    if (error) { $("v-erreur").textContent = "Erreur : " + error.message; return; }
+    $("vss-modal").classList.add("hidden");
+    chargerVss();
+  });
+
+  $("menu-vss").addEventListener("click", () => { fermerMenu(); aller("vss"); });
+
   // ===== MINI-JEUX =====
   const JEUX = [
     { id: "wordle", nom: "Wordle West Coast", texte: "Trouve le mot du jour (en anglais, 5 lettres) en 6 essais.", ouvrir: () => ouvrirWordle() },
@@ -1678,7 +1799,7 @@
   $("menu-boutique").addEventListener("click", () => { fermerMenu(); ouvrirBoutique(); });
   $("menu-quitter").addEventListener("click", async () => {
     fermerMenu();
-    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); memoire.clear(); oublierAdresses(); ouvrirAccueil(); }
+    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); memoire.clear(); oublierAdresses(); oublierVss(); ouvrirAccueil(); }
   });
   $("menu-classement").addEventListener("click", () => { fermerMenu(); aller("classement"); });
   $("menu-equipes").addEventListener("click", () => { fermerMenu(); ouvrirEquipes(false); });

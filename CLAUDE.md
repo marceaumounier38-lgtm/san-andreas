@@ -39,6 +39,7 @@
 15. `boutique.sql` (articles, avatar, avatar dans le classement et l'accueil) : **juste après `accueil.sql`, avant le push** ; si `accueil.sql` est relancé, relancer `boutique.sql` ensuite
 16. `boutique2.sql` (avatar masculin ou féminin) : après `boutique.sql`, avant le push ; à relancer si `boutique.sql` est relancé
 17. `repas_gratuits.sql` (prix des repas bloqué à 0) : après `menu.sql`, à relancer si `menu.sql` est relancé
+18. `vss.sql` (contacts VSS) : après `admin.sql`, **à lancer avant le push de l'appli**
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -65,6 +66,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
 - **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
 - **Adresses Exté** : Alès et les 6 communes qui la touchent. Suggestions de la Base Adresse Nationale (data.geopf.fr, gratuit, sans clé), jamais obligatoires. L'admin a des liens Google Maps, Plans et Waze.
+- **Aide VSS** (menu à 3 tirets) : contacts des responsables de la soirée (appel ou SMS en un appui) et numéros nationaux (17, 114, 15, 3919). Les admins gèrent la liste sur cet écran. Copie gardée sur le téléphone en cas de coupure réseau. **Ne jamais écrire les vrais noms ou numéros dans le dépôt, il est public.**
 - **Musique** (barre du bas) : lecteur dans `musique.js`, avec un mini-lecteur au-dessus de la barre du bas. L'onglet reste caché tant que la liste `MORCEAUX` est vide. **Le dépôt est public : n'ajouter les MP3 que le jour de leur sortie.**
 - L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
 
@@ -72,6 +74,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
 - [ ] Supprimer les sons de test : `musique/test1.mp3`, `musique/test2.mp3` et leurs deux lignes dans `musique.js`.
 - [ ] Supprimer les défis de test (`defis.sql`) avant la campagne.
+- [ ] **Aide VSS** : lancer `vss.sql`, saisir les vrais contacts (avec leur accord), tester l'appel et le SMS sur iPhone et Android, puis supprimer les numéros après la campagne.
 - [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
 - [ ] Définir le seuil de points des articles cachés du menu.
