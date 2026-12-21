@@ -78,7 +78,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
 - [ ] Définir le seuil de points des articles cachés du menu.
-- [ ] **Test de charge** : paliers 50 et 200 réussis, **palier 1000 échoué** : mémoire insuffisante sur l'offre gratuite, à refaire sur une machine payante (voir la section « Test de charge »).
+- [ ] **Test de charge** : paliers 50 et 200 réussis, **paliers 600 et 1000 échoués** : mémoire insuffisante sur l'offre gratuite, à refaire sur une machine payante (voir la section « Test de charge »).
 - [ ] Monter les limites d'inscription sur la **vraie base** avant le 27 janvier (Authentication > Rate Limits : inscriptions 1000, jetons 2000), puis les baisser après le lancement.
 - [ ] **Prix de la boutique** : à fixer avec les collègues (Table Editor > `boutique_articles` > `prix`, en points). Tester ensuite sur iPhone et Android.
 - [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
@@ -88,7 +88,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] **Offre Supabase Pro, vers le 5 janvier 2027** (25 $ par mois, dont 10 $ de crédit machine) : choisir **Small (2 Go)** à part pour chaque projet, soit environ 30 $ le mois pour la vraie base seule, hors taxes. Le « Spend Cap » ne couvre pas les machines : supprimer `san-andreas-test` dès le palier 1000 réussi. Repasser en gratuit après la campagne, avant le renouvellement (vers le 5 février).
 - [ ] (Idée à étudier) Capacitor pour transformer la web app en vraie application.
 
-## Test de charge (état au 19 décembre 2026)
+## Test de charge (état au 21 décembre 2026)
 - Fichiers et commandes : dossier `tests-charge/` (voir son `README.md`). Uniquement sur le projet Supabase `san-andreas-test`, jamais sur la vraie base.
 - Offre Supabase gratuite (0,5 Go de mémoire). Critères : 95 % des réponses en moins de 1 s, moins de 1 % d'erreurs, exactement 50 commandes au scénario `stock`.
 
@@ -108,7 +108,19 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Allègement** : accueil en 1 requête au lieu de 7 (`accueil.sql`), défis, classement et équipes gardés quelques secondes à quelques minutes dans l'appli (fonction `garder`), suivi des commandes toutes les 15 s au lieu de 8.
 - **Palier 1000 refait avec l'appli allégée (19 décembre, 15 h 20)** : encore échoué. Blocage à 15 h 31, 20 % de requêtes sans réponse, arrêt automatique ; la base revient seule 2 minutes après. `verification.sql` tout OK. `ouverture` (complet) et `stock` restent à faire à 1000.
 - **Cause très probable : manque de mémoire vive.** La machine gratuite n'a qu'environ 410 Mo, déjà dépassés au repos (plus de 500 Mo de swap). Pendant le blocage, le processeur passe jusqu'à 80 % de son temps à attendre le disque (IOwait). Logs Postgres : ni redémarrage, ni « out of memory », ni « too many connections » (8 à 15 connexions). Les erreurs `participations_pkey` viennent des doubles scans volontaires du test.
-- **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; dans le projet test, lancer `boutique.sql` puis `boutique2.sql` avant le palier. L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
+- **Palier 600 (21 décembre, offre gratuite, base identique à la vraie)** : échoué, 2 scénarios réussis sur 5. `verification.sql` tout OK.
+
+  | Scénario | 95 % des réponses en moins de | Erreurs | Résultat |
+  |---|---|---|---|
+  | `lancement` | 4,81 s (pire : 26,6 s) | 0 | échoué (trop lent) |
+  | `ouverture` | 0,09 s | 0 | réussi |
+  | `rush` | 0,09 s | 0 (180 commandes) | réussi |
+  | `melange` (15 min) | 30 s (délai maximum) | 6,82 % | **échoué** |
+  | `stock` | 2,66 s | 0 (50 commandes exactement) | stock exact, critère de temps non tenu |
+
+  Maximums : processeur 99 %, IOwait 88 %, swap 549 Mo (519 avant le test). Seulement 15 requêtes par seconde en moyenne pendant `melange` : la machine est très probablement en cause, pas l'appli. La limite de l'offre gratuite est entre 200 et 600 joueurs actifs en même temps : ne pas y faire la campagne, ni y refaire de tests.
+- Sous 1000 joueurs, `melange` ne dure que 5 minutes par défaut : ajouter `-e DUREE_MIN=15`, car le blocage arrive après une dizaine de minutes.
+- **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; ces trois scripts, `repas_gratuits.sql` et `vss.sql` sont aussi lancés dans le projet test (21 décembre). L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
 - Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.
 - Non couverts par ce test : le Wi-Fi de l'école, les téléphones et la recherche d'adresse de l'IGN. Prévoir un essai réel à 25 vers le 15 janvier.
 
