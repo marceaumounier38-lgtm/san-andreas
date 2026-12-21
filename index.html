@@ -506,7 +506,6 @@
         <option value="plat">Plat</option><option value="boisson">Boisson</option>
         <option value="dessert">Dessert</option><option value="autre">Autre</option>
       </select></div>
-    <div class="champ"><label for="m-prix">Prix en points (0 = gratuit ; 100 points = 1 $)</label><input id="m-prix" type="number" min="0" inputmode="numeric"></div>
     <div class="champ"><label for="m-seuil">Caché tant que le score est sous… (0 = visible par tous)</label><input id="m-seuil" type="number" min="0" inputmode="numeric"></div>
     <div class="champ"><label for="m-stock">Stock (vide = illimité)</label><input id="m-stock" type="number" min="0" inputmode="numeric"></div>
     <label class="coche"><input type="checkbox" id="m-actif"> Article actif (commandable)</label>
@@ -1253,7 +1252,6 @@
     $("m-nom").value = a ? a.nom : "";
     $("m-desc").value = a ? a.description : "";
     $("m-cat").value = a ? a.categorie : "plat";
-    $("m-prix").value = a ? a.prix : 0;
     $("m-seuil").value = a ? a.score_min : 0;
     $("m-stock").value = a && a.stock !== null ? a.stock : "";
     $("m-actif").checked = a ? a.actif : true;
@@ -1269,7 +1267,7 @@
     const stock = $("m-stock").value.trim();
     const { error } = await db.rpc("admin_menu_enregistrer", {
       p_id: articleEdite ? articleEdite.id : null, p_nom: nom, p_description: $("m-desc").value.trim(),
-      p_categorie: $("m-cat").value, p_prix: Math.max(0, parseInt($("m-prix").value, 10) || 0),
+      p_categorie: $("m-cat").value, p_prix: 0,   // les repas sont toujours gratuits (repas_gratuits.sql)
       p_score_min: Math.max(0, parseInt($("m-seuil").value, 10) || 0),
       p_stock: stock === "" ? null : Math.max(0, parseInt(stock, 10) || 0), p_actif: $("m-actif").checked
     });

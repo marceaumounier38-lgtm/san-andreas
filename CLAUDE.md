@@ -38,6 +38,7 @@
 14. `accueil.sql` (écran d'accueil en une seule requête) : **à lancer avant le push de l'appli**
 15. `boutique.sql` (articles, avatar, avatar dans le classement et l'accueil) : **juste après `accueil.sql`, avant le push** ; si `accueil.sql` est relancé, relancer `boutique.sql` ensuite
 16. `boutique2.sql` (avatar masculin ou féminin) : après `boutique.sql`, avant le push ; à relancer si `boutique.sql` est relancé
+17. `repas_gratuits.sql` (prix des repas bloqué à 0) : après `menu.sql`, à relancer si `menu.sql` est relancé
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -59,7 +60,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Monnaie « dollars »** : séparée du classement, **100 points = 1 dollar**.
 - **Menu à 3 tirets** (en haut) : Boutique, Équipes, Menu, Se déconnecter.
 - **Boutique + avatar** : personnage en pixel art en pied, dessiné en code dans `avatar.js` (aucune image). 6 articles : lunettes 0,10 $, bandana 0,20 $, casquette 0,30 $, baskets 0,50 $, maillot de basket à la couleur de l'équipe 0,80 $, jean 1,20 $ (prix provisoires). Peau, coiffure et tenue de départ gratuites. À l'inscription, le joueur choisit son équipe puis son avatar (masculin ou féminin, 4 teintes de peau, coiffure). On essaie avant d'acheter. La tête de l'avatar est dans le classement et dans le rond en haut à droite, qui ouvre la boutique.
-- **Repas** : toujours gratuits, les dollars ne servent qu'à la boutique.
+- **Repas** : toujours gratuits (plus de champ prix dans l'espace admin), les dollars ne servent qu'à la boutique.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
 - **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
