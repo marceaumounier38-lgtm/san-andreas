@@ -39,7 +39,7 @@
 15. `boutique.sql` (articles, avatar, avatar dans le classement et l'accueil) : **juste après `accueil.sql`, avant le push** ; si `accueil.sql` est relancé, relancer `boutique.sql` ensuite
 16. `boutique2.sql` (avatar masculin ou féminin) : après `boutique.sql`, avant le push ; à relancer si `boutique.sql` est relancé
 17. `repas_gratuits.sql` (prix des repas bloqué à 0) : après `menu.sql`, à relancer si `menu.sql` est relancé
-18. `vss.sql` (contacts VSS) : après `admin.sql`, **à lancer avant le push de l'appli**
+18. `vss.sql` (contacts VSS) : après `admin.sql` ; relançable sans perdre les contacts
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -59,7 +59,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - **Wordle** sur le vocabulaire West Coast (mots anglais).
   - **San Invaders** : un vrai jeu de tir type Space Invaders en pixel art rétro. Seuils : 350 = 1 pt, 600 = 2, 1000 = 3, 1500 = 4, 2000 = 5.
 - **Monnaie « dollars »** : séparée du classement, **100 points = 1 dollar**.
-- **Menu à 3 tirets** (en haut) : Menu, Boutique, Équipes, Classement, Se déconnecter.
+- **Menu à 3 tirets** (en haut) : Menu, Boutique, Équipes, Classement, Aide VSS, Se déconnecter.
 - **Boutique + avatar** : personnage en pixel art en pied, dessiné en code dans `avatar.js` (aucune image). 6 articles : lunettes 0,10 $, bandana 0,20 $, casquette 0,30 $, baskets 0,50 $, maillot de basket à la couleur de l'équipe 0,80 $, jean 1,20 $ (prix provisoires). Peau, coiffure et tenue de départ gratuites. À l'inscription, le joueur choisit son équipe puis son avatar (masculin ou féminin, 4 teintes de peau, coiffure). On essaie avant d'acheter. La tête de l'avatar est dans le classement et dans le rond en haut à droite, qui ouvre la boutique.
 - **Repas** : toujours gratuits (plus de champ prix dans l'espace admin), les dollars ne servent qu'à la boutique.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
@@ -74,7 +74,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
 - [ ] Supprimer les sons de test : `musique/test1.mp3`, `musique/test2.mp3` et leurs deux lignes dans `musique.js`.
 - [ ] Supprimer les défis de test (`defis.sql`) avant la campagne.
-- [ ] **Aide VSS** : lancer `vss.sql`, saisir les vrais contacts (avec leur accord), tester l'appel et le SMS sur iPhone et Android, puis supprimer les numéros après la campagne.
+- [ ] **Aide VSS** (en ligne depuis le 21 décembre 2026) : avant chaque soirée, n'afficher que les responsables joignables ; supprimer les numéros après la campagne (données personnelles).
 - [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
 - [ ] Définir le seuil de points des articles cachés du menu.
