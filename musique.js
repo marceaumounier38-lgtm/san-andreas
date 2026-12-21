@@ -6,6 +6,8 @@
 // Tant que la liste est vide, « Musique » n'apparaît pas dans le menu.
 // Le dépôt est public : n'envoie un morceau (git push) que le jour où il peut être écouté par tous.
 const MORCEAUX = [
+  { titre: "Son de test 1", artiste: "San Andreas", fichier: "musique/test1.mp3", pochette: "icon-512.png" },   // TEST : à supprimer
+  { titre: "Son de test 2", artiste: "San Andreas", fichier: "musique/test2.mp3", pochette: "icon-512.png" },   // TEST : à supprimer
   // { titre: "Titre 1", artiste: "San Andreas", fichier: "musique/morceau1.mp3", pochette: "musique/pochette1.jpg" },
   // { titre: "Titre 2", artiste: "San Andreas", fichier: "musique/morceau2.mp3", pochette: "musique/pochette2.jpg" },
 ];
