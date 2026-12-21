@@ -49,7 +49,7 @@ const seuils = {
 // détail par action dans le résumé (p(95)<60000 = toujours vrai, sert à l'affichage)
 ({ lancement: ["inscription", "accueil"], ouverture: ["accueil", "defis", "classement"],
    rush: ["commander", "mes_commandes", "admin_file", "admin_statut"],
-   melange: ["accueil", "defis", "classement", "scan", "jeu", "wordle", "equipes"], stock: ["commander"] })[SCENARIO]
+   melange: ["accueil", "defis", "classement", "scan", "jeu", "wordle", "equipes", "boutique"], stock: ["commander"] })[SCENARIO]
   .forEach(a => { seuils["http_req_duration{action:" + a + "}"] = ["p(95)<60000"]; });
 if (SCENARIO === "stock") seuils.commandes_ok = ["count==50"];
 
@@ -129,8 +129,8 @@ function defis() {
   ]);
 }
 function classement() {
-  envoyerTout(garder("classement", 30, reqTable("classement?select=id,pseudo,score,rang&order=rang.asc,pseudo.asc&limit=50", "classement")));
-  envoyerTout(garder("ma-place", 30, reqTable("classement?select=id,pseudo,score,rang&id=eq." + monId, "classement")));
+  envoyerTout(garder("classement", 30, reqTable("classement?select=id,pseudo,score,rang,avatar,equipe_id&order=rang.asc,pseudo.asc&limit=50", "classement")));
+  envoyerTout(garder("ma-place", 30, reqTable("classement?select=id,pseudo,score,rang,avatar,equipe_id&id=eq." + monId, "classement")));
 }
 function scanner() {
   // même scan envoyé deux fois en même temps : un 409 sur le doublon est normal, pas des points en double
@@ -196,6 +196,7 @@ function rushAdmin(n, depart) {
 function melange(depart) {
   const actions = [accueil, accueil, defis, classement, scanner, scanner,
     () => envoyer(reqRpc("menu_liste", {}, "menu")),
+    () => { envoyer(reqRpc("boutique", {}, "boutique")); envoyer(reqRpc("definir_avatar", { p_avatar: { teint: "2", coiffure: "afro" } }, "boutique")); },
     () => envoyerTout(garder("equipes", 60, reqRpc("equipes_stats", {}, "equipes"))),
     () => { envoyer(reqRpc("jeu_score", { p_jeu: "invaders", p_score: Math.floor(Math.random() * 2500) }, "jeu")); oublierScores(); },
     () => { envoyer(reqRpc("wordle_etat", {}, "wordle")); envoyer(reqRpc("wordle_essai", { p_mot: choix(["BEACH", "OCEAN", "TACOS", "WAVES"]) }, "wordle")); }];

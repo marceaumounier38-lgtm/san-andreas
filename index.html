@@ -113,7 +113,7 @@
   .toast {
     position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: var(--creme); color: var(--nuit); padding: 10px 18px; border-radius: 10px;
-    font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none;
+    font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 70;
   }
   .toast.visible { opacity: 1; }
   .spacer { flex: 1; min-height: 24px; }
@@ -223,6 +223,39 @@
   #si-canvas { height: min(62vh, 540px); width: auto; aspect-ratio: 2 / 3; border: 3px solid var(--creme); border-radius: 12px; touch-action: none; margin-top: 10px; }
   #si-rejouer { margin-top: 14px; }
 
+  /* ===== BOUTIQUE ET AVATAR ===== */
+  .rond img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .mini-avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 2px solid var(--creme); image-rendering: pixelated; }
+  #boutique { position: fixed; inset: 0; z-index: 55; display: flex; justify-content: center; background: #0A0418; }
+  .bq { width: 100%; max-width: 430px; height: 100%; display: flex; flex-direction: column; background: #1C0A38; }
+  .bq-scene { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  #bq-decor { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  #bq-perso { position: absolute; left: 58%; bottom: 5%; height: min(74%, 470px); transform: translateX(-50%); image-rendering: pixelated; }
+  .bq-haut { position: absolute; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 12px); display: flex; justify-content: space-between; align-items: center; }
+  .bq-solde { padding: 8px 14px; border: 2px solid #0A0418; border-radius: 10px; background: rgba(20,8,43,.88); color: var(--or); font-weight: 700; font-size: 20px; }
+  .bq-haut .rond { background: rgba(20,8,43,.88); }
+  #bq-onglets { position: absolute; left: 10px; bottom: 10px; top: calc(env(safe-area-inset-top) + 66px); width: 86px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  #bq-onglets button { flex: 0 1 72px; min-height: 44px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 2px solid #0A0418; border-radius: 10px; background: rgba(20,8,43,.88); color: var(--creme); font: 500 14px/1.1 "Barlow", sans-serif; cursor: pointer; }
+  #bq-onglets button.actif { border-color: var(--or); color: var(--or); font-weight: 700; }
+  #bq-onglets img { flex: 0 1 30px; min-height: 0; width: 46px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+  .bq-bas { flex: none; padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px); border-top: 2px solid #0A0418; }
+  #bq-choix { height: 116px; display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bq-article { flex: 1 0 96px; max-width: 132px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
+    border: 2px solid rgba(245,233,200,.4); border-radius: 12px; background: rgba(245,233,200,.08); color: var(--creme); font: 700 15px/1.15 "Barlow", sans-serif; cursor: pointer; }
+  .bq-article img { flex: 1; min-height: 0; max-width: 60px; object-fit: contain; image-rendering: pixelated; }
+  .bq-article small { font: 500 14px "Barlow", sans-serif; color: var(--or); }
+  .bq-article.porte { border-color: var(--or); background: rgba(255,208,74,.2); }
+  .bq-perso { width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .bq-rang { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .bq-rang { gap: 8px; }
+  .bq-rang > :first-child { width: 98px; flex: none; padding-inline: 0; white-space: nowrap; }
+  .bq-couleur { width: 42px; height: 42px; flex: none; padding: 0; border-radius: 50%; border: 3px solid #0A0418; cursor: pointer; }
+  .bq-couleur.porte { border-color: var(--creme); box-shadow: 0 0 0 2px var(--or); }
+  #boutique:not(.hidden) ~ .toast { bottom: calc(230px + env(safe-area-inset-bottom)); width: max-content; max-width: 90vw; }
+  #bq-action { width: 100%; min-height: 54px; margin-top: 10px; padding: 10px; border: 3px solid #0A0418; border-radius: 12px; background: #F5A623; color: #1C0A38; font: 700 20px "Barlow", sans-serif; cursor: pointer; }
+  #bq-action:disabled { background: #3b3355; color: var(--creme); cursor: default; }
+
   /* ===== MENU À TROIS TIRETS ===== */
   .menu-wrap { position: relative; }
   .menu-liste { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; min-width: 200px; padding: 6px;
@@ -312,12 +345,13 @@
       </button>
       <div class="menu-liste hidden" id="menu-liste" role="menu">
         <button type="button" role="menuitem" id="menu-resto">Menu <small>commander</small></button>
-        <button type="button" role="menuitem" id="menu-boutique">Boutique <small>bientôt</small></button>
+        <button type="button" role="menuitem" id="menu-boutique">Boutique <small>mon avatar</small></button>
         <button type="button" role="menuitem" id="menu-equipes">Équipes <small id="menu-equipes-info"></small></button>
+        <button type="button" role="menuitem" id="menu-quitter">Se déconnecter</button>
       </div>
     </div>
-    <!-- Le texte du bouton = initiale du pseudo (remplie par le script plus bas) -->
-    <button class="rond" id="initiale" aria-label="Mon profil"></button>
+    <!-- Contenu du bouton = tête de l'avatar (remplie par le script plus bas). Il ouvre la boutique. -->
+    <button class="rond" id="initiale" aria-label="Mon avatar"></button>
   </div>
 
   <div class="contenu" id="contenu">
@@ -499,8 +533,27 @@
   </div>
 </div>
 
+<div id="boutique" class="hidden">
+  <div class="bq">
+    <div class="bq-scene">
+      <canvas id="bq-decor"></canvas>
+      <canvas id="bq-perso" role="img" aria-label="Ton avatar"></canvas>
+      <div class="bq-haut">
+        <div class="bq-solde" id="bq-solde"></div>
+        <button type="button" class="rond" id="bq-fermer" aria-label="Fermer la boutique">&#10005;</button>
+      </div>
+      <div id="bq-onglets"></div>
+    </div>
+    <div class="bq-bas">
+      <div id="bq-choix"></div>
+      <button type="button" id="bq-action"></button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
+<script src="avatar.js"></script>
 <script>
   // ===== CONNEXION À SUPABASE =====
   // Ces deux valeurs sont publiques par conception (jamais la clé « secret » ou « service_role »).
@@ -578,7 +631,7 @@
     $("code").value = "";
     memoire.clear();
     aller("accueil");
-    if (modeInscription) { monEquipe = null; ouvrirEquipes(true); }   // choix d'équipe juste après l'inscription
+    if (modeInscription) { monEquipe = null; avatarACreer = true; ouvrirEquipes(true); }   // choix d'équipe, puis de l'avatar, juste après l'inscription
   }
 
   // ===== ACCUEIL AVEC LES VRAIES DONNÉES =====
@@ -589,7 +642,6 @@
     $("auth").classList.add("hidden");
     $("accueil").classList.remove("hidden");
     traiterJetonEnAttente();
-    $("initiale").textContent = (session.user.user_metadata.pseudo || "?")[0].toUpperCase();
 
     // une seule requête pour tout l'écran (fonction accueil.sql)
     const { data: moi, error } = await db.rpc("accueil");
@@ -598,8 +650,9 @@
     $("nav-admin").classList.toggle("hidden", !admin);
     equipesListe = moi.equipes;
     monEquipe = moi.equipe_id;
+    monAvatar = moi.avatar || {};
     afficherEquipe();
-    const { pseudo, score, rang } = moi;
+    const { score, rang } = moi;
     const niveau = [...niveaux].reverse().find(n => score >= n.min);
 
     $("points").textContent = score;
@@ -607,7 +660,6 @@
     $("rang").textContent = rang ? etiquetteRang(rang) : "-";
     $("solde").textContent = dollars(moi.solde);
     $("niveau").textContent = niveau.nom;
-    $("initiale").textContent = pseudo[0].toUpperCase();
   }
 
   // ===== MÉMOIRE COURTE =====
@@ -711,14 +763,14 @@
     if (!session) return;
     const monId = session.user.id;
 
-    const top = await garder("classement", 30, () => db.from("classement").select("id,pseudo,score,rang")
+    const top = await garder("classement", 30, () => db.from("classement").select("id,pseudo,score,rang,avatar,equipe_id")
       .order("rang").order("pseudo").limit(50));
     if (top.error) { liste.replaceChildren(el("p", "vide", "Chargement impossible : " + top.error.message)); return; }
 
     const lignes = top.data.map(l => ({ ...l }));
     let horsTop = null;
     if (!lignes.some(l => l.id === monId)) {
-      const moi = await garder("ma-place", 30, () => db.from("classement").select("id,pseudo,score,rang").eq("id", monId).maybeSingle());
+      const moi = await garder("ma-place", 30, () => db.from("classement").select("id,pseudo,score,rang,avatar,equipe_id").eq("id", monId).maybeSingle());
       if (moi.data) horsTop = moi.data;
     }
     if (!lignes.length && !horsTop) { liste.replaceChildren(el("p", "vide", "Personne au classement pour le moment.")); return; }
@@ -726,6 +778,7 @@
     const ligne = l => {
       const r = el("div", "ligne-classement" + (l.id === monId ? " moi" : ""));
       r.append(el("span", "rang" + (l.rang <= 3 ? " podium-" + l.rang : ""), etiquetteRang(l.rang)));
+      r.append(miniAvatar(l.avatar, l.equipe_id));
       r.append(el("span", "nom", l.pseudo));
       r.append(el("span", "pts", l.score + " pts"));
       return r;
@@ -1585,19 +1638,189 @@
   });
   document.addEventListener("click", e => { if (!e.target.closest(".menu-wrap")) fermerMenu(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") fermerMenu(); });
-  $("menu-boutique").addEventListener("click", () => { fermerMenu(); message("La boutique arrive bientôt"); });
+  $("menu-boutique").addEventListener("click", () => { fermerMenu(); ouvrirBoutique(); });
+  $("menu-quitter").addEventListener("click", async () => {
+    fermerMenu();
+    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); memoire.clear(); oublierAdresses(); ouvrirAccueil(); }
+  });
   $("menu-equipes").addEventListener("click", () => { fermerMenu(); ouvrirEquipes(false); });
+
+  // ===== BOUTIQUE ET AVATAR =====
+  // Les dessins sont dans avatar.js. Le serveur (boutique.sql) vérifie le prix, le solde et les articles possédés.
+  let monAvatar = {};         // la tenue enregistrée
+  let avatarACreer = false;   // vrai juste après l'inscription
+  let bq = null;              // boutique ouverte : { articles, solde, essai, onglet, dernier, confirmer, occupe }
+  const BQ_ONGLETS = [        // clé, titre, icône, choix gratuit [nom, dessin]
+    ["lunettes", "Lunettes", "lunettes", ["Sans", null]],
+    ["chapeau", "Chapeau", "casquette", ["Sans", null]],
+    ["haut", "Haut", "maillot", ["T-shirt", "tshirt"]],
+    ["pantalon", "Pantalon", "jean", ["Cargo", "cargo"]],
+    ["chaussures", "Baskets", "baskets", ["Noires", "noires"]],
+    ["moi", "Moi", null, null]
+  ];
+
+  function miniAvatar(tenue, equipeId) {
+    const i = el("img", "mini-avatar");
+    const c = couleurEquipe(equipeId);
+    i.alt = "";
+    i.src = Avatar.vignette(tenue, c);
+    if (c) i.style.borderColor = c;
+    return i;
+  }
+  const image = src => { const i = el("img"); i.alt = ""; i.src = src; return i; };
+
+  async function ouvrirBoutique(creation) {
+    const { data, error } = await db.rpc("boutique");
+    if (error || !data) { message("Boutique indisponible, réessaie"); return; }
+    monAvatar = data.avatar || {};
+    bq = { articles: data.articles, solde: data.solde, essai: { teint: "1", ...monAvatar },
+      onglet: monAvatar.teint ? "lunettes" : "moi",        // première visite : on choisit d'abord sa couleur de peau
+      creation: creation === true, dernier: null, confirmer: false, occupe: false };
+    $("boutique").classList.remove("hidden");
+    const scene = document.querySelector(".bq-scene").getBoundingClientRect();
+    Avatar.decor($("bq-decor"), Math.round(scene.width / 3), Math.round(scene.height / 3));
+    dessinerBoutique();
+  }
+
+  function dessinerBoutique() {
+    const couleur = couleurEquipe(monEquipe);
+    $("bq-solde").textContent = bq.creation ? "Crée ton avatar" : dollars(bq.solde);
+    Avatar.dessiner($("bq-perso"), bq.essai, couleur);
+    $("bq-onglets").replaceChildren(...BQ_ONGLETS.map(([cle, titre, dessin]) => {
+      const b = el("button", cle === bq.onglet ? "actif" : "");
+      b.type = "button";
+      b.append(image(dessin ? Avatar.icone(dessin, couleur) : Avatar.vignette(bq.essai, couleur)), el("span", "", titre));
+      b.addEventListener("click", () => { bq.onglet = cle; bq.confirmer = false; dessinerBoutique(); });
+      return b;
+    }));
+    $("bq-choix").replaceChildren(...(bq.onglet === "moi" ? choixPerso() : choixArticles(couleur)));
+    dessinerAction();
+  }
+
+  // Toucher un article = l'essayer sur l'avatar (rien n'est acheté à ce moment-là)
+  function essayer(cle, valeur, article) {
+    if (bq.occupe) return;
+    if (valeur === null) delete bq.essai[cle]; else bq.essai[cle] = valeur;
+    bq.dernier = article || null;
+    bq.confirmer = false;
+    const defilement = $("bq-choix").scrollLeft;
+    dessinerBoutique();
+    $("bq-choix").scrollLeft = defilement;
+  }
+
+  function choixArticles(couleur) {
+    const cle = bq.onglet, gratuit = BQ_ONGLETS.find(o => o[0] === cle)[3];
+    const carte = (nom, info, dessin, porte, action) => {
+      const b = el("button", "bq-article" + (porte ? " porte" : ""));
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(porte));
+      if (dessin) b.append(image(Avatar.icone(dessin, couleur)));
+      b.append(el("span", "", nom), el("small", "", info));
+      b.addEventListener("click", action);
+      return b;
+    };
+    return [
+      carte(gratuit[0], "gratuit", gratuit[1], !bq.essai[cle], () => essayer(cle, null)),
+      ...bq.articles.filter(a => a.categorie === cle).map(a =>
+        carte(a.nom, a.possede ? "à toi" : dollars(a.prix), a.visuel, bq.essai[cle] === a.visuel, () => essayer(cle, a.visuel, a)))
+    ];
+  }
+
+  function choixPerso() {
+    const boite = el("div", "bq-perso");
+    const rang = (titre, nomCouleur, cle, couleurs, defaut) => {
+      const r = el("div", "bq-rang");
+      r.append(typeof titre === "string" ? el("span", "", titre) : titre, ...couleurs.map((c, i) => {
+        const b = el("button", "bq-couleur" + (Number(bq.essai[cle] ?? defaut) === i ? " porte" : ""));
+        b.type = "button"; b.style.background = c;
+        b.setAttribute("aria-label", nomCouleur + " " + (i + 1));
+        b.addEventListener("click", () => essayer(cle, String(i)));
+        return b;
+      }));
+      return r;
+    };
+    // un seul bouton pour la coiffure : chaque appui passe à la suivante
+    const noms = Object.keys(Avatar.COIFFURES), actuelle = bq.essai.coiffure || noms[0];
+    const coupe = el("button", "petit", Avatar.COIFFURES[actuelle] + " ›");
+    coupe.type = "button";
+    coupe.setAttribute("aria-label", "Coiffure : " + Avatar.COIFFURES[actuelle] + ". Changer");
+    coupe.addEventListener("click", () => essayer("coiffure", noms[(noms.indexOf(actuelle) + 1) % noms.length]));
+    boite.append(rang("Peau", "Peau", "teint", Avatar.TEINTS, 1), rang(coupe, "Couleur de cheveux", "cheveux", Avatar.CHEVEUX, 0));
+    return [boite];
+  }
+
+  // Les articles essayés mais pas encore achetés
+  const aAcheter = () => bq.articles.filter(a => !a.possede && bq.essai[a.categorie] === a.visuel);
+  const memeTenue = () => [...new Set([...Object.keys(bq.essai), ...Object.keys(monAvatar)])].every(k => bq.essai[k] === monAvatar[k]);
+
+  // Le bouton du bas change de rôle : acheter, confirmer, ou sauvegarder
+  function dessinerAction() {
+    const b = $("bq-action"), manque = aAcheter();
+    const article = manque.find(a => a === bq.dernier) || manque[0];
+    bq.cible = article || null;
+    b.disabled = bq.occupe;
+    if (bq.occupe) b.textContent = "Un instant…";
+    else if (article && article.prix > bq.solde) { b.disabled = true; b.textContent = article.nom + " : il te manque " + dollars(article.prix - bq.solde); }
+    else if (article) b.textContent = (bq.confirmer ? "Confirmer l'achat : " : "Acheter " + article.nom + " : ") + dollars(article.prix);
+    else if (memeTenue()) { b.disabled = true; b.textContent = "Tenue enregistrée"; }
+    else b.textContent = "Sauvegarder";
+  }
+
+  async function enregistrerTenue() {
+    const { data, error } = await db.rpc("definir_avatar", { p_avatar: bq.essai });
+    if (error || data.statut !== "ok") { message("Tenue non enregistrée, réessaie"); return false; }
+    monAvatar = data.avatar;
+    bq.essai = { ...monAvatar };
+    oublier("classement", "ma-place");
+    afficherEquipe();
+    return true;
+  }
+
+  $("bq-action").addEventListener("click", async () => {
+    if (!bq || bq.occupe) return;
+    const a = bq.cible;
+    if (a && !bq.confirmer) { bq.confirmer = true; dessinerAction(); return; }   // 1er appui : on demande confirmation
+    bq.occupe = true; dessinerAction();
+    if (!a) { 
+      if (await enregistrerTenue()) {
+        message(bq.creation ? "Bienvenue à San Andreas !" : "Tenue enregistrée !");
+        if (bq.creation) $("boutique").classList.add("hidden");
+      }
+    }
+    else {
+      const { data, error } = await db.rpc("acheter_article", { p_article_id: a.id });
+      if (error) message("Achat impossible, réessaie");
+      else if (data.statut === "achete" || data.statut === "deja_possede") {
+        a.possede = true;
+        if (data.solde !== undefined) { bq.solde = data.solde; $("solde").textContent = dollars(data.solde); }
+        // tout ce qui est essayé est payé : la tenue est enregistrée d'office
+        if (aAcheter().length) message("Acheté : " + a.nom);
+        else if (await enregistrerTenue()) message("Acheté : " + a.nom);
+      }
+      else if (data.statut === "solde_insuffisant") { bq.solde = data.solde; message("Solde insuffisant"); }
+      else message("Cet article n'est plus en vente");
+    }
+    bq.occupe = false; bq.confirmer = false;
+    dessinerBoutique();
+  });
+  $("bq-fermer").addEventListener("click", () => { if (!bq || !bq.occupe) $("boutique").classList.add("hidden"); });
 
   // ===== ÉQUIPES =====
   let monEquipe = null;       // id de l'équipe du joueur (null = pas encore d'équipe)
   let equipesListe = [];      // [{id, nom, couleur}]
   let equipeChoisie = null;
 
-  // La couleur de l'équipe entoure le rond du profil, en haut à droite.
+  const couleurEquipe = id => (equipesListe.find(x => x.id === id) || {}).couleur;
+
+  // La couleur de l'équipe entoure la tête de l'avatar, en haut à droite.
   function afficherEquipe() {
     const e = equipesListe.find(x => x.id === monEquipe);
     $("initiale").style.borderColor = e ? e.couleur : "";
-    $("initiale").setAttribute("aria-label", e ? "Mon profil, équipe " + e.nom : "Mon profil");
+    $("initiale").setAttribute("aria-label", e ? "Mon avatar, équipe " + e.nom : "Mon avatar");
+    const tete = el("img");
+    tete.alt = "";
+    tete.src = Avatar.vignette(monAvatar, e && e.couleur);
+    $("initiale").replaceChildren(tete);
     $("menu-equipes-info").textContent = (!e && equipesListe.length) ? "à choisir" : "";
   }
 
@@ -1651,12 +1874,16 @@
       afficherEquipe();
       const e = equipesListe.find(x => x.id === monEquipe);
       message(data.statut === "rejoint" ? "Bienvenue chez " + (e ? e.nom : "ton équipe") + " !" : "Tu fais déjà partie d'une équipe.");
-      $("equipes-modal").classList.add("hidden");
+      fermerEquipes();
     } else {
       $("eq-erreur").textContent = "Cette équipe n'existe pas.";
     }
   });
-  $("eq-fermer").addEventListener("click", () => $("equipes-modal").classList.add("hidden"));
+  function fermerEquipes() {
+    $("equipes-modal").classList.add("hidden");
+    if (avatarACreer) { avatarACreer = false; ouvrirBoutique(true); }   // suite de l'inscription
+  }
+  $("eq-fermer").addEventListener("click", fermerEquipes);
 
   // ===== CONSEIL « INSTALLER L'APPLI » (écran de connexion) =====
   (function conseilWebApp() {
@@ -1763,9 +1990,7 @@
   document.querySelectorAll("[data-bientot]").forEach(b =>
     b.addEventListener("click", () => message(b.dataset.bientot)));
   $("scan").addEventListener("click", ouvrirScanner);
-  $("initiale").addEventListener("click", async () => {
-    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); memoire.clear(); oublierAdresses(); ouvrirAccueil(); }
-  });
+  $("initiale").addEventListener("click", () => ouvrirBoutique());
 
   ouvrirAccueil();
 </script>
