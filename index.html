@@ -253,6 +253,17 @@
   .bq-couleur { width: 42px; height: 42px; flex: none; padding: 0; border-radius: 50%; border: 3px solid #0A0418; cursor: pointer; }
   .bq-couleur.porte { border-color: var(--creme); box-shadow: 0 0 0 2px var(--or); }
   #boutique:not(.hidden) ~ .toast { bottom: calc(230px + env(safe-area-inset-bottom)); width: max-content; max-width: 90vw; }
+  #bq-choix.perso { height: 150px; }
+  .bq-genre { display: flex; gap: 8px; }
+  .bq-genre button { flex: 1; height: 40px; border: 2px solid rgba(245,233,200,.4); border-radius: 10px; background: rgba(245,233,200,.08); color: var(--creme); font: 700 16px "Barlow", sans-serif; cursor: pointer; }
+  .bq-genre button.porte { border-color: var(--or); background: rgba(255,208,74,.2); }
+  @media (max-height: 640px) {          /* petits téléphones */
+    #bq-choix.perso { height: 124px; }
+    .bq-perso { gap: 6px; }
+    .bq-perso .petit { padding-block: 5px; }
+    .bq-genre button { height: 36px; }
+    .bq-couleur { width: 36px; height: 36px; }
+  }
   #bq-action { width: 100%; min-height: 54px; margin-top: 10px; padding: 10px; border: 3px solid #0A0418; border-radius: 12px; background: #F5A623; color: #1C0A38; font: 700 20px "Barlow", sans-serif; cursor: pointer; }
   #bq-action:disabled { background: #3b3355; color: var(--creme); cursor: default; }
 
@@ -1693,6 +1704,7 @@
       b.addEventListener("click", () => { bq.onglet = cle; bq.confirmer = false; dessinerBoutique(); });
       return b;
     }));
+    $("bq-choix").classList.toggle("perso", bq.onglet === "moi");
     $("bq-choix").replaceChildren(...(bq.onglet === "moi" ? choixPerso() : choixArticles(couleur)));
     dessinerAction();
   }
@@ -1740,12 +1752,21 @@
       return r;
     };
     // un seul bouton pour la coiffure : chaque appui passe à la suivante
-    const noms = Object.keys(Avatar.COIFFURES), actuelle = bq.essai.coiffure || noms[0];
+    const noms = Object.keys(Avatar.COIFFURES), actuelle = Avatar.coiffureDe(bq.essai);
     const coupe = el("button", "petit", Avatar.COIFFURES[actuelle] + " ›");
     coupe.type = "button";
     coupe.setAttribute("aria-label", "Coiffure : " + Avatar.COIFFURES[actuelle] + ". Changer");
     coupe.addEventListener("click", () => essayer("coiffure", noms[(noms.indexOf(actuelle) + 1) % noms.length]));
-    boite.append(rang("Peau", "Peau", "teint", Avatar.TEINTS, 1), rang(coupe, "Couleur de cheveux", "cheveux", Avatar.CHEVEUX, 0));
+    const genre = el("div", "bq-genre");
+    [["m", "Masculin"], ["f", "Féminin"]].forEach(([valeur, titre]) => {
+      const porte = (bq.essai.genre || "m") === valeur;
+      const b = el("button", porte ? "porte" : "", titre);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(porte));
+      b.addEventListener("click", () => essayer("genre", valeur));
+      genre.append(b);
+    });
+    boite.append(genre, rang("Peau", "Peau", "teint", Avatar.TEINTS, 1), rang(coupe, "Couleur de cheveux", "cheveux", Avatar.CHEVEUX, 0));
     return [boite];
   }
 
@@ -1781,7 +1802,7 @@
     const a = bq.cible;
     if (a && !bq.confirmer) { bq.confirmer = true; dessinerAction(); return; }   // 1er appui : on demande confirmation
     bq.occupe = true; dessinerAction();
-    if (!a) { 
+    if (!a) {
       if (await enregistrerTenue()) {
         message(bq.creation ? "Bienvenue à San Andreas !" : "Tenue enregistrée !");
         if (bq.creation) $("boutique").classList.add("hidden");

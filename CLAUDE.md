@@ -37,6 +37,7 @@
 13. `livraison3.sql` (adresses Exté, complément et position GPS)
 14. `accueil.sql` (écran d'accueil en une seule requête) : **à lancer avant le push de l'appli**
 15. `boutique.sql` (articles, avatar, avatar dans le classement et l'accueil) : **juste après `accueil.sql`, avant le push** ; si `accueil.sql` est relancé, relancer `boutique.sql` ensuite
+16. `boutique2.sql` (avatar masculin ou féminin) : après `boutique.sql`, avant le push ; à relancer si `boutique.sql` est relancé
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -57,7 +58,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - **San Invaders** : un vrai jeu de tir type Space Invaders en pixel art rétro. Seuils : 350 = 1 pt, 600 = 2, 1000 = 3, 1500 = 4, 2000 = 5.
 - **Monnaie « dollars »** : séparée du classement, **100 points = 1 dollar**.
 - **Menu à 3 tirets** (en haut) : Boutique, Équipes, Menu, Se déconnecter.
-- **Boutique + avatar** : personnage en pixel art en pied, dessiné en code dans `avatar.js` (aucune image). 6 articles : lunettes 0,10 $, bandana 0,20 $, casquette 0,30 $, baskets 0,50 $, maillot de basket à la couleur de l'équipe 0,80 $, jean 1,20 $ (prix provisoires). Peau, coiffure et tenue de départ gratuites. À l'inscription, le joueur choisit son équipe puis son avatar (4 teintes de peau, coiffure). On essaie avant d'acheter. La tête de l'avatar est dans le classement et dans le rond en haut à droite, qui ouvre la boutique.
+- **Boutique + avatar** : personnage en pixel art en pied, dessiné en code dans `avatar.js` (aucune image). 6 articles : lunettes 0,10 $, bandana 0,20 $, casquette 0,30 $, baskets 0,50 $, maillot de basket à la couleur de l'équipe 0,80 $, jean 1,20 $ (prix provisoires). Peau, coiffure et tenue de départ gratuites. À l'inscription, le joueur choisit son équipe puis son avatar (masculin ou féminin, 4 teintes de peau, coiffure). On essaie avant d'acheter. La tête de l'avatar est dans le classement et dans le rond en haut à droite, qui ouvre la boutique.
 - **Repas** : toujours gratuits, les dollars ne servent qu'à la boutique.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
@@ -101,7 +102,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Allègement** : accueil en 1 requête au lieu de 7 (`accueil.sql`), défis, classement et équipes gardés quelques secondes à quelques minutes dans l'appli (fonction `garder`), suivi des commandes toutes les 15 s au lieu de 8.
 - **Palier 1000 refait avec l'appli allégée (19 décembre, 15 h 20)** : encore échoué. Blocage à 15 h 31, 20 % de requêtes sans réponse, arrêt automatique ; la base revient seule 2 minutes après. `verification.sql` tout OK. `ouverture` (complet) et `stock` restent à faire à 1000.
 - **Cause très probable : manque de mémoire vive.** La machine gratuite n'a qu'environ 410 Mo, déjà dépassés au repos (plus de 500 Mo de swap). Pendant le blocage, le processeur passe jusqu'à 80 % de son temps à attendre le disque (IOwait). Logs Postgres : ni redémarrage, ni « out of memory », ni « too many connections » (8 à 15 connexions). Les erreurs `participations_pkey` viennent des doubles scans volontaires du test.
-- **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql` et `boutique.sql` sont lancés sur la vraie base (21 décembre) ; dans le projet test, lancer `boutique.sql` avant le palier. L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
+- **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; dans le projet test, lancer `boutique.sql` puis `boutique2.sql` avant le palier. L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
 - Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.
 - Non couverts par ce test : le Wi-Fi de l'école, les téléphones et la recherche d'adresse de l'IGN. Prévoir un essai réel à 25 vers le 15 janvier.
 
