@@ -65,6 +65,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
 - **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
 - **Adresses Exté** : Alès et les 6 communes qui la touchent. Suggestions de la Base Adresse Nationale (data.geopf.fr, gratuit, sans clé), jamais obligatoires. L'admin a des liens Google Maps, Plans et Waze.
+- **Musique** (menu à 3 tirets) : lecteur dans `musique.js`, avec un mini-lecteur au-dessus de la barre du bas. L'entrée reste cachée tant que la liste `MORCEAUX` est vide. **Le dépôt est public : n'ajouter les MP3 que le jour de leur sortie.**
 - L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
 
 ## Reste à faire

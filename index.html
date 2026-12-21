@@ -277,6 +277,20 @@
   .menu-liste button:hover, .menu-liste button:active { background: rgba(245,233,200,.15); }
   .menu-liste small { font: 500 14px "Barlow", sans-serif; color: var(--or); }
 
+  /* ===== MUSIQUE ===== */
+  .mu-ligne { display: flex; align-items: center; gap: 14px; }
+  .mu-pochette { width: 72px; height: 72px; flex: none; border-radius: 10px; object-fit: cover; background: var(--pourpre); }
+  .mu-textes { flex: 1; min-width: 0; }
+  .mu-textes b { display: block; font-size: 20px; overflow-wrap: anywhere; }
+  .mu-textes span { opacity: .85; }
+  .mu-actif { border-color: var(--or); }
+  .mu-suivi { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .mu-suivi input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--or); }
+  #mini-lecteur { flex: none; position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--nuit); border-top: 2px solid var(--or); }
+  #ml-ouvrir { flex: 1; min-width: 0; padding: 10px 0; border: 0; background: none; color: var(--creme); font: 700 17px "Barlow", sans-serif;
+    text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  #ml-avance { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--or); }
+
   /* ===== ÉQUIPES ===== */
   .eq-ligne { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px;
     border: 2px solid rgba(245,233,200,.4); border-radius: 12px; background: rgba(20,8,43,.55);
@@ -358,6 +372,7 @@
         <button type="button" role="menuitem" id="menu-resto">Menu <small>commander</small></button>
         <button type="button" role="menuitem" id="menu-boutique">Boutique <small>mon avatar</small></button>
         <button type="button" role="menuitem" id="menu-equipes">Équipes <small id="menu-equipes-info"></small></button>
+        <button type="button" role="menuitem" id="menu-musique" class="hidden">Musique <small>écouter</small></button>
         <button type="button" role="menuitem" id="menu-quitter">Se déconnecter</button>
       </div>
     </div>
@@ -411,8 +426,18 @@
     <div id="menu-corps"></div>
   </main>
 
+  <main id="vue-musique" class="hidden"><h2 class="vue-titre">Musique</h2><div id="liste-musique"></div></main>
+
   <div class="spacer"></div>
 
+  </div>
+
+  <!-- Mini-lecteur : visible sur tous les écrans dès qu'un morceau est lancé (musique.js) -->
+  <div id="mini-lecteur" class="hidden">
+    <button type="button" id="ml-ouvrir"><span id="ml-titre"></span></button>
+    <button type="button" class="rond" id="ml-lecture"></button>
+    <button type="button" class="rond" id="ml-fermer" aria-label="Arrêter la musique">&#10005;</button>
+    <div id="ml-avance"></div>
   </div>
 
   <nav class="bas">
@@ -2013,5 +2038,6 @@
 
   ouvrirAccueil();
 </script>
+<script src="musique.js"></script>
 </body>
 </html>
