@@ -3,7 +3,7 @@
 //
 // POUR AJOUTER UN MORCEAU : mets le MP3 et la pochette (image carrée) dans le dossier « musique »,
 // puis ajoute une ligne ici. Noms de fichiers sans espace ni accent, majuscules identiques.
-// Tant que la liste est vide, « Musique » n'apparaît pas dans le menu.
+// Tant que la liste est vide, l'onglet « Musique » n'apparaît pas dans la barre du bas.
 // Le dépôt est public : n'envoie un morceau (git push) que le jour où il peut être écouté par tous.
 const MORCEAUX = [
   { titre: "Son de test 1", artiste: "San Andreas", fichier: "musique/test1.mp3", pochette: "icon-512.png" },   // TEST : à supprimer
@@ -151,8 +151,7 @@ const MORCEAUX = [
     arreter();      // un nouvel appui sur le morceau réessaie depuis le début
     message("Morceau impossible à charger");
   });
-  $("menu-musique").classList.remove("hidden");
-  $("menu-musique").addEventListener("click", () => { fermerMenu(); aller("musique"); });
+  $("nav-musique").classList.remove("hidden");
   $("ml-ouvrir").addEventListener("click", () => aller("musique"));
   $("ml-lecture").addEventListener("click", () => choisir(actuel));
   $("ml-fermer").addEventListener("click", arreter);

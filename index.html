@@ -372,7 +372,7 @@
         <button type="button" role="menuitem" id="menu-resto">Menu <small>commander</small></button>
         <button type="button" role="menuitem" id="menu-boutique">Boutique <small>mon avatar</small></button>
         <button type="button" role="menuitem" id="menu-equipes">Équipes <small id="menu-equipes-info"></small></button>
-        <button type="button" role="menuitem" id="menu-musique" class="hidden">Musique <small>écouter</small></button>
+        <button type="button" role="menuitem" id="menu-classement">Classement <small>joueurs</small></button>
         <button type="button" role="menuitem" id="menu-quitter">Se déconnecter</button>
       </div>
     </div>
@@ -450,8 +450,8 @@
     <button data-vue="jeux">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Jeux
     </button>
-    <button data-vue="classement">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V11H3v10zM15 21V3H9v18zM21 21v-7h-6v7z"/></svg>Classement
+    <button id="nav-musique" class="hidden" data-vue="musique">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Musique
     </button>
     <button id="nav-admin" class="hidden" data-vue="admin">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin
@@ -1677,6 +1677,7 @@
     fermerMenu();
     if (confirm("Te déconnecter ?")) { await db.auth.signOut(); memoire.clear(); oublierAdresses(); ouvrirAccueil(); }
   });
+  $("menu-classement").addEventListener("click", () => { fermerMenu(); aller("classement"); });
   $("menu-equipes").addEventListener("click", () => { fermerMenu(); ouvrirEquipes(false); });
 
   // ===== BOUTIQUE ET AVATAR =====

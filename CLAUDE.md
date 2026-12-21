@@ -47,7 +47,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 ## Fonctionnalités en place
 - **Comptes** : pseudo unique + code à 4 chiffres. Inscription, connexion et déconnexion fonctionnent.
 - **Accueil** : derniers défis, score du joueur et solde en dollars.
-- **Barre du bas fixe** : Accueil, Défis, Scan (caméra), Classement, Mini-jeux. Elle doit rester fixe sur iPhone (bug déjà corrigé quand elle sautait à chaque changement d'onglet, puis quand un espace apparaissait en dessous : à surveiller).
+- **Barre du bas fixe** : Défis, Accueil, Jeux, Musique (+ Admin pour les admins). Elle doit rester fixe sur iPhone (bug déjà corrigé quand elle sautait à chaque changement d'onglet, puis quand un espace apparaissait en dessous : à surveiller).
 - **Défis** : créés par un admin. Un scan de QR code permet soit de **commencer** un défi, soit de le **valider** (ce qui donne les points).
   - Barème : facile = 10, moyen = 25, difficile = 50, très difficile = 100 points.
   - Anti-fraude : certains QR codes ne sont montrés que par un membre du groupe.
@@ -58,18 +58,19 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - **Wordle** sur le vocabulaire West Coast (mots anglais).
   - **San Invaders** : un vrai jeu de tir type Space Invaders en pixel art rétro. Seuils : 350 = 1 pt, 600 = 2, 1000 = 3, 1500 = 4, 2000 = 5.
 - **Monnaie « dollars »** : séparée du classement, **100 points = 1 dollar**.
-- **Menu à 3 tirets** (en haut) : Boutique, Équipes, Menu, Se déconnecter.
+- **Menu à 3 tirets** (en haut) : Menu, Boutique, Équipes, Classement, Se déconnecter.
 - **Boutique + avatar** : personnage en pixel art en pied, dessiné en code dans `avatar.js` (aucune image). 6 articles : lunettes 0,10 $, bandana 0,20 $, casquette 0,30 $, baskets 0,50 $, maillot de basket à la couleur de l'équipe 0,80 $, jean 1,20 $ (prix provisoires). Peau, coiffure et tenue de départ gratuites. À l'inscription, le joueur choisit son équipe puis son avatar (masculin ou féminin, 4 teintes de peau, coiffure). On essaie avant d'acheter. La tête de l'avatar est dans le classement et dans le rond en haut à droite, qui ouvre la boutique.
 - **Repas** : toujours gratuits (plus de champ prix dans l'espace admin), les dollars ne servent qu'à la boutique.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
 - **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
 - **Adresses Exté** : Alès et les 6 communes qui la touchent. Suggestions de la Base Adresse Nationale (data.geopf.fr, gratuit, sans clé), jamais obligatoires. L'admin a des liens Google Maps, Plans et Waze.
-- **Musique** (menu à 3 tirets) : lecteur dans `musique.js`, avec un mini-lecteur au-dessus de la barre du bas. L'entrée reste cachée tant que la liste `MORCEAUX` est vide. **Le dépôt est public : n'ajouter les MP3 que le jour de leur sortie.**
+- **Musique** (barre du bas) : lecteur dans `musique.js`, avec un mini-lecteur au-dessus de la barre du bas. L'onglet reste caché tant que la liste `MORCEAUX` est vide. **Le dépôt est public : n'ajouter les MP3 que le jour de leur sortie.**
 - L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
 
 ## Reste à faire
 - [ ] Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
+- [ ] Supprimer les sons de test : `musique/test1.mp3`, `musique/test2.mp3` et leurs deux lignes dans `musique.js`.
 - [ ] Supprimer les défis de test (`defis.sql`) avant la campagne.
 - [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
