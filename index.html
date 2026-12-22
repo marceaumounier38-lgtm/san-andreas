@@ -1705,6 +1705,7 @@
     const { data, error } = await db.rpc("admin_commande_statut", { p_id: c.id, p_statut: statut });
     if (error) { message("Erreur : " + error.message); return; }
     if (data.statut !== "ok") message("Cette commande est déjà terminée.");
+    else if (statut === "prete" || statut === "annulee") pushCommande(c);   // sans attendre (dans notifications.js)
     menuFile(true);
   }
 

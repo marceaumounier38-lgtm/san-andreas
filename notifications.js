@@ -10,7 +10,18 @@ if (pushPossible) {
   navigator.serviceWorker.register("sw.js").catch(e => console.warn("Service worker :", e));
   navigator.serviceWorker.addEventListener("message", e => {
     if (e.data === "annonce") { oublier("infos"); afficherInfosAccueil(); }
+    if (e.data === "commande") ouvrirMesCommandes();
   });
+}
+
+// Appui sur la notification d'une commande : appli déjà ouverte (ci-dessus) ou fermée (adresse avec ?v=commandes)
+async function ouvrirMesCommandes() {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) { menuOnglet = "mes"; aller("menu"); }
+}
+if (new URLSearchParams(location.search).get("v") === "commandes") {
+  history.replaceState(null, "", location.pathname);
+  ouvrirMesCommandes();
 }
 
 // format attendu par le navigateur pour la clé
@@ -139,6 +150,14 @@ $("n-test").addEventListener("click", () => pushAction("n-test", async () => {
   if (!r.envoyes) throw new Error("aucun envoi réussi (" + r.echecs + " échec, " + r.disparus + " téléphone disparu)");
   message("Test envoyé : regarde tes notifications.");
 }));
+
+// Commande prête ou annulée : prévient le joueur. Un échec n'empêche jamais la commande de continuer.
+async function pushCommande(commande) {
+  try {
+    const r = await pushAppeler({ commande_id: commande.id });
+    message(r.envoyes ? commande.pseudo + " : notification envoyée." : commande.pseudo + " : pas de notification sur son téléphone.");
+  } catch (e) { console.warn("Notification de commande :", e.message); }
+}
 
 let pushEnCours = false;
 async function pushEnvoyer(annonceId) {

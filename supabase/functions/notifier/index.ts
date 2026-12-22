@@ -1,5 +1,6 @@
 // =====================================================================
-// Edge Function « notifier » : envoie une annonce aux téléphones abonnés, 100 à la fois.
+// Edge Function « notifier » : envoie une annonce aux téléphones abonnés, 100 à la fois,
+// ou prévient un joueur que sa commande est prête ou annulée (notifications_commandes.sql).
 // À coller dans Supabase > Edge Functions, avec l'option « Verify JWT » DÉSACTIVÉE :
 // c'est la base (notifications.sql) qui vérifie que l'appelant est connecté ET admin.
 // Secrets à créer dans Supabase, jamais dans le dépôt : VAPID_PUBLIC et VAPID_PRIVATE.
@@ -39,9 +40,13 @@ Deno.serve(async (req) => {
       return contenu;
     };
 
-    const { annonce_id, test } = await req.json();
-    const lot = test ? await rpc("push_test", {}) : await rpc("push_lot", { p_annonce: annonce_id, p_taille: LOT });
-    const message = JSON.stringify({ texte: lot.texte, id: test ? "test" : annonce_id });
+    const { annonce_id, commande_id, test } = await req.json();
+    const lot = test ? await rpc("push_test", {})
+      : commande_id ? await rpc("push_commande", { p_commande: commande_id })
+      : await rpc("push_lot", { p_annonce: annonce_id, p_taille: LOT });
+    const message = JSON.stringify({
+      texte: lot.texte, id: test ? "test" : commande_id ? "commande-" + commande_id : annonce_id, commande: !!commande_id,
+    });
 
     let envoyes = 0;
     const disparus: number[] = [], echecs: string[] = [];
@@ -72,7 +77,7 @@ Deno.serve(async (req) => {
     await Promise.all(lot.telephones.map((t: Telephone) => envoyer(t, false)));
     if (echecs.length) console.error("Échecs :", [...new Set(echecs)].slice(0, 10));
 
-    await rpc("push_bilan", { p_annonce: test ? null : annonce_id, p_envoyes: envoyes, p_disparus: disparus });
+    await rpc("push_bilan", { p_annonce: annonce_id ?? null, p_envoyes: envoyes, p_disparus: disparus });
     return repondre({ envoyes, disparus: disparus.length, echecs: echecs.length, raisons: [...new Set(echecs)].slice(0, 3), restants: lot.restants });
   } catch (e) {
     return repondre({ erreur: (e as Error).message }, 400);

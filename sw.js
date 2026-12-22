@@ -10,6 +10,7 @@ self.addEventListener("push", e => {
     body: m.texte || "Nouvelle annonce, ouvre l'appli !",
     icon: "icon-192.png",
     tag: "annonce-" + (m.id || ""),
+    data: { commande: !!m.commande },
     renotify: true      // sinon Android remplace en silence une notification du même nom (cas du bouton de test)
   }));
 });
@@ -17,11 +18,12 @@ self.addEventListener("push", e => {
 // Appui sur la notification : on revient dans l'appli si elle est ouverte, sinon on l'ouvre
 self.addEventListener("notificationclick", e => {
   e.notification.close();
+  const commande = !!(e.notification.data && e.notification.data.commande);   // ouvre alors « Mes commandes »
   e.waitUntil((async () => {
     const fenetres = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const appli = fenetres.find(f => f.url.startsWith(self.registration.scope));
-    if (!appli) return self.clients.openWindow("./");
-    appli.postMessage("annonce");
+    if (!appli) return self.clients.openWindow(commande ? "./?v=commandes" : "./");
+    appli.postMessage(commande ? "commande" : "annonce");
     return appli.focus();
   })());
 });
