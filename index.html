@@ -445,6 +445,7 @@
         <button type="button" role="menuitem" id="menu-quartiers">Quartiers <small>carte</small></button>
         <button type="button" role="menuitem" id="menu-classement">Classement <small>joueurs</small></button>
         <button type="button" role="menuitem" id="menu-vss">Aide VSS <small>contacts</small></button>
+        <button type="button" role="menuitem" id="menu-notifs">Notifications <small>annonces</small></button>
         <button type="button" role="menuitem" id="menu-quitter">Se déconnecter</button>
       </div>
     </div>
@@ -672,10 +673,22 @@
     <div class="champ"><label for="a-texte">Nouvelle annonce</label><textarea id="a-texte" rows="3" maxlength="200" placeholder="Burgers dispo à la Pinède !"></textarea></div>
     <div class="champ"><label for="a-duree">Affichée pendant</label>
       <select id="a-duree"><option value="1">1 heure</option><option value="3" selected>3 heures</option><option value="6">6 heures</option><option value="24">24 heures</option><option value="">Jusqu'à sa suppression</option></select></div>
+    <label class="coche hidden" id="a-push-ligne"><input type="checkbox" id="a-push"><span>Envoyer aussi en notification (<b id="a-push-nb">0</b> téléphones)</span></label>
     <p id="a-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
     <button type="button" class="scan" id="a-ok">Publier</button>
+    <p id="a-push-etat" role="status" style="margin-top:12px"></p>
     <div id="a-liste"></div>
     <div class="actions" style="justify-content:center"><button type="button" class="petit" id="a-fermer">Fermer</button></div>
+  </div>
+</div>
+
+<div id="notifs-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Notifications</h2>
+    <p id="n-etat" style="margin-top:12px"></p>
+    <p id="n-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan hidden" id="n-activer">Activer les notifications</button>
+    <div class="actions" style="justify-content:center;flex-wrap:wrap"><button type="button" class="petit hidden" id="n-test">M'envoyer un test</button><button type="button" class="petit hidden" id="n-couper">Désactiver</button><button type="button" class="petit" id="n-fermer">Fermer</button></div>
   </div>
 </div>
 
@@ -1183,12 +1196,13 @@
   });
 
   async function listerAnnonces() {
-    const { data, error } = await infos();
+    const [{ data, error }, push] = await Promise.all([infos(), pushEtat()]);   // pushEtat : dans notifications.js
     if (error) { $("a-erreur").textContent = "Erreur : " + error.message; return; }
     $("a-liste").replaceChildren(...annoncesActives(data.annonces).map(a => {
       const bloc = el("div");
       bloc.append(el("p", "annonce", a.texte),
         el("p", "", a.fin ? "Jusqu'au " + jourDe(a.fin, "short") + " à " + heureDe(a.fin) : "Sans limite de durée"),
+        pushBouton(push, a), " ",
         bouton("Supprimer", "petit danger", async () => {
           if (!confirm("Supprimer cette annonce ?")) return;
           const { error } = await db.rpc("admin_annonce_supprimer", { p_id: a.id });
@@ -1200,6 +1214,8 @@
   }
   $("ouvrir-annonces").addEventListener("click", () => {
     $("a-erreur").textContent = "";
+    $("a-push").checked = false;
+    if (!pushEnCours) $("a-push-etat").textContent = "";
     $("a-liste").replaceChildren();
     oublier("infos");
     $("annonces-modal").classList.remove("hidden");
@@ -1211,12 +1227,15 @@
     $("a-erreur").textContent = texte ? "" : "Écris d'abord l'annonce.";
     if (!texte) return;
     $("a-ok").disabled = true;
-    const { error } = await db.rpc("admin_annonce_publier", { p_texte: texte, p_heures: parseInt($("a-duree").value, 10) || null });
+    const { data: id, error } = await db.rpc("admin_annonce_publier", { p_texte: texte, p_heures: parseInt($("a-duree").value, 10) || null });
     $("a-ok").disabled = false;
     if (error) { $("a-erreur").textContent = "Erreur : " + error.message; return; }
     $("a-texte").value = "";
     message("Annonce publiée !");
-    oublier("infos"); listerAnnonces();
+    oublier("infos");
+    const notifier = $("a-push").checked;
+    $("a-push").checked = false;
+    if (notifier) pushEnvoyer(id); else listerAnnonces();
   });
 
   // ===== CODE OUBLIÉ (admin) =====
@@ -2574,5 +2593,6 @@
 </script>
 <script src="musique.js"></script>
 <script src="quartiers.js"></script>
+<script src="notifications.js"></script>
 </body>
 </html>

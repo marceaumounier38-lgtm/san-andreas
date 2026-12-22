@@ -1,2 +1,5 @@
 # Contient les mots et la formule du Wordle : ne jamais publier (dépôt public)
 jeux.sql
+
+# Clés d'envoi des notifications : la clé privée ne doit jamais être publiée
+cles-push.txt

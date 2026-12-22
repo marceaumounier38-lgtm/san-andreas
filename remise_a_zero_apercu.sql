@@ -44,4 +44,7 @@ select action, quoi, nombre, detail from (
     from public.guerre_jours where fige
   union all
   select 18, 'EFFACÉ', 'Journal des codes oubliés', count(*), null from public.codes_changes
+  union all
+  select 19, 'EFFACÉ', 'Téléphones de joueurs abonnés aux notifications', count(*), 'ceux des admins sont gardés'
+    from public.push_abonnements a join public.profiles p on p.id = a.user_id where not p.is_admin
 ) apercu order by ordre;

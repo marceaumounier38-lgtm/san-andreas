@@ -1,0 +1,72 @@
+// =====================================================================
+// Edge Function « notifier » : envoie une annonce aux téléphones abonnés, 100 à la fois.
+// À coller dans Supabase > Edge Functions, avec l'option « Verify JWT » DÉSACTIVÉE :
+// c'est la base (notifications.sql) qui vérifie que l'appelant est connecté ET admin.
+// Secrets à créer dans Supabase, jamais dans le dépôt : VAPID_PUBLIC et VAPID_PRIVATE.
+// =====================================================================
+import webpush from "npm:web-push@3.6.7";
+
+const LOT = 100;
+const ENTETES = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
+};
+const repondre = (contenu: unknown, status = 200) => Response.json(contenu, { status, headers: ENTETES });
+
+type Telephone = { id: number; endpoint: string; p256dh: string; auth: string };
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: ENTETES });
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const publicKey = Deno.env.get("VAPID_PUBLIC")?.trim(), privateKey = Deno.env.get("VAPID_PRIVATE")?.trim();
+    if (!publicKey || !privateKey) return repondre({ erreur: "secrets_manquants" }, 500);
+
+    // Appelle une fonction de la base avec l'identité de la personne connectée
+    const rpc = async (nom: string, parametres: unknown) => {
+      const r = await fetch(`${url}/rest/v1/rpc/${nom}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: req.headers.get("apikey") ?? "",
+          Authorization: req.headers.get("Authorization") ?? "",
+        },
+        body: JSON.stringify(parametres),
+      });
+      const texte = await r.text();
+      const contenu = texte ? JSON.parse(texte) : null;
+      if (!r.ok) throw new Error(contenu?.message ?? "erreur_base");
+      return contenu;
+    };
+
+    const { annonce_id, test } = await req.json();
+    const lot = test ? await rpc("push_test", {}) : await rpc("push_lot", { p_annonce: annonce_id, p_taille: LOT });
+    const message = JSON.stringify({ texte: lot.texte, id: test ? "test" : annonce_id });
+
+    let envoyes = 0;
+    const disparus: number[] = [], echecs: string[] = [];
+    await Promise.all(lot.telephones.map(async (t: Telephone) => {
+      try {
+        const d = webpush.generateRequestDetails(
+          { endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, message,
+          { TTL: lot.duree, urgency: "high", vapidDetails: { subject: url, publicKey, privateKey } });
+        const r = await fetch(d.endpoint, {
+          method: "POST", headers: d.headers as Record<string, string>, body: new Uint8Array(d.body!),
+          signal: AbortSignal.timeout(20000),
+        });
+        const detail = r.ok ? "" : (await r.text()).slice(0, 150);
+        if (r.ok) { await r.body?.cancel(); envoyes++; }
+        else if (r.status === 404 || r.status === 410) disparus.push(t.id);   // appli désinstallée
+        else echecs.push(`${new URL(t.endpoint).hostname} ${r.status} ${detail}`);
+      } catch (e) {
+        echecs.push((e as Error).message);
+      }
+    }));
+    if (echecs.length) console.error("Échecs :", [...new Set(echecs)].slice(0, 10));
+
+    await rpc("push_bilan", { p_annonce: test ? null : annonce_id, p_envoyes: envoyes, p_disparus: disparus });
+    return repondre({ envoyes, disparus: disparus.length, echecs: echecs.length, restants: lot.restants });
+  } catch (e) {
+    return repondre({ erreur: (e as Error).message }, 400);
+  }
+});

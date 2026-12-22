@@ -6,6 +6,7 @@
 --
 -- EFFACÉ : comptes joueurs, scores, participations, mini-jeux, commandes et adresses, achats, annonces,
 --          résultats des quartiers, journal des codes, les 4 défis de test de defis.sql.
+--          Les téléphones abonnés aux notifications partent avec les comptes joueurs ; ceux des admins restent.
 -- GARDÉ  : comptes admin (score remis à 0, avatar gardé sans les articles achetés), vrais défis et leurs QR codes,
 --          menu, boutique, programme, contacts VSS, dates des quartiers, mots du Wordle.
 -- Le stock du menu n'est PAS remis à neuf : le vérifier ensuite dans l'appli.
@@ -65,6 +66,7 @@ union all select 'Participations', count(*) from public.participations
 union all select 'Mini-jeux', (select count(*) from public.jeux_points) + (select count(*) from public.wordle_essais)
 union all select 'Commandes et adresses', (select count(*) from public.commandes) + (select count(*) from public.livraisons)
 union all select 'Achats', count(*) from public.achats
+union all select 'Téléphones de joueurs abonnés', count(*) from public.push_abonnements a join public.profiles p on p.id = a.user_id where not p.is_admin
 union all select 'Quartiers déjà gagnés', count(*) from public.guerre_jours where fige
 union all select 'Comptes admin gardés', count(*) from public.profiles where is_admin
 union all select 'Défis gardés', count(*) from public.defis;
