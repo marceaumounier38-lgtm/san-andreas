@@ -90,7 +90,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 
 ## Reste à faire
 **Décidé le 22 décembre 2026 : pause sur les nouveautés.** Priorités : vrais défis et QR codes, offre Supabase payante et test à 1000 (vers le 5 janvier), essai à 25 (vers le 15 janvier).
-- [ ] **À faire le plus tôt possible : demander le GitHub Student Developer Pack** (gratuit pour les étudiants, education.github.com/pack), pour avoir plus d'heures de Codespace avant janvier : en principe 90 h par mois au lieu de 60 sur ma machine à 2 cœurs. **Me le rappeler au début de chaque session tant que ce n'est pas coché.**
+- [x] (Accepté le 22 décembre 2026) GitHub Student Developer Pack : en principe 90 h de Codespace par mois au lieu de 60 sur ma machine à 2 cœurs.
 - [ ] **Adresse du site, à décider avec le groupe début janvier 2027** : l'adresse actuelle (`….github.io/san-andreas/`) affiche mon nom. **À régler avant d'imprimer les QR codes** (ils contiennent l'adresse) et avant l'essai à 25.
   - Choix : nom de domaine (environ 5 à 10 € par an, conseil de Claude, ex. `san-andreas-ales.fr`, qui semblait libre le 22 décembre 2026) ou organisation GitHub gratuite (`san-andreas-ales.github.io`).
   - Ensuite : DNS et GitHub Pages, attendre le HTTPS, puis tester installation, QR code et notification sur iPhone et Android, et le Wi-Fi de l'école (un domaine neuf peut être bloqué).
