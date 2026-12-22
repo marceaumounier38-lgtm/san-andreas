@@ -187,6 +187,21 @@
   #res-points { margin-top: 10px; font: 700 64px/1 "Barlow", sans-serif; color: var(--or); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
   #res-texte { margin-top: 14px; font-size: 20px; max-width: 320px; }
 
+  /* ===== MISSION ACCOMPLIE (défi validé) ===== */
+  #resultat { overflow: hidden; }
+  #resultat > * { position: relative; }
+  #res-mission { margin-bottom: 18px; font: 700 clamp(44px, 15vw, 64px)/1 "UnifrakturCook", "Old English Text MT", serif; color: var(--or); text-shadow: 0 4px 0 var(--nuit), 0 0 36px rgba(255,154,61,.8); }
+  #resultat.mission #res-titre { font-size: 26px; }
+  #resultat.mission #res-points { font-size: 84px; }
+  #resultat.mission #res-mission { animation: tampon .55s cubic-bezier(.2,1.5,.4,1) both; }
+  #resultat.mission #res-titre { animation: apparition .5s .45s ease-out both; }
+  #resultat.mission #res-points { animation: tampon .5s .7s cubic-bezier(.2,1.5,.4,1) both; }
+  #resultat.mission #res-texte { animation: apparition .5s 1s ease-out both; }
+  @keyframes tampon { from { opacity: 0; transform: scale(2.4); } to { opacity: 1; transform: none; } }
+  #resultat .confetti { position: absolute; top: -20px; width: 10px; height: 10px; pointer-events: none; animation: chute linear both; }
+  @keyframes chute { to { transform: translateY(105vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { #resultat.mission * { animation: none !important; } #resultat .confetti { display: none; } }
+
   /* ===== ESPACE ADMIN ===== */
   #liste-admin { margin-top: 20px; }
   .actions { display: flex; gap: 10px; margin-top: 12px; }
@@ -519,6 +534,7 @@
   <p id="scan-info">Vise le QR code</p>
   <button type="button" class="rond" id="scan-fermer" aria-label="Fermer le scanner">&#10005;</button>
   <div id="resultat" class="hidden">
+    <p id="res-mission" class="hidden">Mission accomplie</p>
     <h2 id="res-titre"></h2>
     <div id="res-points"></div>
     <p id="res-texte"></p>
@@ -2383,7 +2399,68 @@
     $("video").srcObject = null;
   }
 
+  // ===== MISSION ACCOMPLIE =====
+  // Petit air original joué en code (aucun fichier son). iPhone n'autorise le son qu'après un appui :
+  // on le prépare donc quand le joueur appuie sur « Scanner ». Sans autorisation, l'écran reste muet.
+  let son = null;
+  function preparerSon() {
+    try {
+      son = son || new (window.AudioContext || window.webkitAudioContext)();
+      son.resume().catch(() => {});
+    } catch (e) { son = null; }
+  }
+  async function jouerVictoire() {
+    if (!son) return;
+    try {
+      if (son.state !== "running") await Promise.race([son.resume(), new Promise(ok => setTimeout(ok, 300))]);
+      if (son.state !== "running") return;
+      const debut = son.currentTime + .05;
+      // [fréquence en Hz, départ, durée] : quatre notes qui montent, puis un accord
+      [[392, 0, .16], [494, .16, .16], [587, .32, .16], [784, .48, .3], [659, .82, 1.1], [784, .82, 1.1], [1047, .82, 1.1], [131, .82, 1.1]].forEach(([hz, t, d]) => {
+        const note = son.createOscillator(), volume = son.createGain();
+        note.type = hz < 200 ? "triangle" : "square";
+        note.frequency.value = hz;
+        volume.gain.setValueAtTime(hz < 200 ? .16 : .05, debut + t);
+        volume.gain.exponentialRampToValueAtTime(.001, debut + t + d);
+        note.connect(volume).connect(son.destination);
+        note.start(debut + t); note.stop(debut + t + d);
+      });
+    } catch (e) {}      // le son est un bonus : il ne doit jamais bloquer l'écran
+  }
+
+  let compteur = null;
+  function effacerFete() {
+    clearInterval(compteur);
+    $("resultat").classList.remove("mission");
+    $("res-mission").classList.add("hidden");
+    document.querySelectorAll("#resultat .confetti").forEach(c => c.remove());
+  }
+  function feterMission(points) {
+    $("res-mission").classList.remove("hidden");
+    $("resultat").classList.add("mission");
+    // les points défilent de 0 jusqu'au total
+    const depart = Date.now() + 700;
+    $("res-points").textContent = "+0";
+    compteur = setInterval(() => {
+      const part = Math.min(1, Math.max(0, (Date.now() - depart) / 900));
+      $("res-points").textContent = "+" + Math.round(points * part);
+      if (part === 1) clearInterval(compteur);
+    }, 40);
+    const couleurs = ["#FF5C8A", "#FF9A3D", "#FFD04A", "#F5E9C8", "#00e5d4"];
+    for (let i = 0; i < 36; i++) {
+      const c = el("i", "confetti");
+      c.style.left = Math.random() * 100 + "%";
+      c.style.background = couleurs[i % couleurs.length];
+      c.style.animationDuration = 2 + Math.random() * 2 + "s";
+      c.style.animationDelay = Math.random() * 1.2 + "s";
+      $("resultat").prepend(c);
+    }
+    if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 250]);      // Android seulement
+    jouerVictoire();
+  }
+
   async function ouvrirScanner() {
+    preparerSon();
     $("scanner").classList.remove("hidden");
     $("resultat").classList.add("hidden");
     $("scan-info").textContent = "Vise le QR code";
@@ -2424,7 +2501,7 @@
     const duree = sec => sec >= 60 ? Math.ceil(sec / 60) + " min" : sec + " s";
     let titre = "", points = "", texte = "";
     if (r.statut === "commence") { titre = r.titre; texte = "Défi commencé ! Reviens scanner le QR code à l'arrivée pour le valider (" + r.points + " pts)."; }
-    else if (r.statut === "valide") { titre = r.mosaique ? "Invader trouvé !" : "Bravo ! " + r.titre; points = "+" + r.points; texte = "points ajoutés à ton score."; }
+    else if (r.statut === "valide") { titre = r.mosaique ? "Invader trouvé !" : r.titre; points = "+" + r.points; texte = "points ajoutés à ton score."; }
     else if (r.statut === "deja_valide") { titre = r.titre; texte = "Tu as déjà réussi ce défi."; }
     else if (r.statut === "trop_tot") { titre = r.titre; texte = "Trop tôt ! Reviens dans " + duree(r.secondes_restantes) + "."; }
     else if (r.statut === "inconnu") { titre = "QR code inconnu"; texte = "Ce QR code n'est pas un défi San Andreas (ou il n'est plus actif)."; }
@@ -2432,11 +2509,14 @@
     $("res-titre").textContent = titre;
     $("res-points").textContent = points;
     $("res-texte").textContent = texte;
+    effacerFete();
     $("resultat").classList.remove("hidden");
+    if (r.statut === "valide") feterMission(r.points);
   }
 
   function fermerScanner() {
     arreterCamera();
+    effacerFete();
     $("scanner").classList.add("hidden");
     aller("accueil");
   }

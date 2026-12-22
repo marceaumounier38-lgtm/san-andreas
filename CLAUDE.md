@@ -58,6 +58,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Défis** : créés par un admin. Un scan de QR code permet soit de **commencer** un défi, soit de le **valider** (ce qui donne les points).
   - Barème : facile = 10, moyen = 25, difficile = 50, très difficile = 100 points.
   - Anti-fraude : certains QR codes ne sont montrés que par un membre du groupe.
+- **« Mission accomplie »** : écran de fête quand un défi ou une mosaïque est validé (titre gothique, points qui défilent, confettis, vibration sur Android). L'air est original et joué en code : ne pas utiliser les sons de GTA (droits d'auteur). Pas de son si le QR code est ouvert avec l'appareil photo du téléphone.
 - **Mosaïques cachées (« Invaders cachés »)** : QR codes cachés sur le campus, absents de l'onglet Défis, **150 points**, scannables une seule fois par personne. Ce sont des bonus, peu nombreux par rapport aux défis.
 - **Classement** : les **admins n'apparaissent pas**.
 - **Espace admin** : créer, modifier et désactiver les défis, voir les QR codes, statistiques.
@@ -78,7 +79,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
 
 ## Reste à faire
-- [ ] Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
+- [x] (Fait le 22 décembre 2026) Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
 - [ ] Supprimer les sons de test : `musique/test1.mp3`, `musique/test2.mp3` et leurs deux lignes dans `musique.js`.
 - [ ] Supprimer les défis de test (`defis.sql`) avant la campagne.
 - [ ] **Aide VSS** (en ligne depuis le 21 décembre 2026) : avant chaque soirée, n'afficher que les responsables joignables ; supprimer les numéros après la campagne (données personnelles).
@@ -89,7 +90,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] Monter les limites d'inscription sur la **vraie base** avant le 27 janvier (Authentication > Rate Limits : inscriptions 1000, jetons 2000), puis les baisser après le lancement.
 - [ ] **Prix de la boutique** : à fixer avec les collègues (Table Editor > `boutique_articles` > `prix`, en points). Tester ensuite sur iPhone et Android.
 - [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
-- [ ] Écrire les **vrais défis** et **imprimer les QR codes**. **En attente de l'accord des collègues (19 décembre 2026)** : me demander où ça en est.
+- [ ] Écrire les **vrais défis** et **imprimer les QR codes**. Je les saisirai directement dans l'appli avec mes collègues ; le délai me paraît large (décidé le 22 décembre 2026).
   - À décider avec eux : idées et lieux, nombre de défis (conseil de Claude : 20 à 30, plus 5 mosaïques cachées), nombre de membres disponibles chaque jour pour montrer les QR codes de validation.
   - **Ne jamais écrire les vrais défis dans le dépôt, il est public** : les créer directement dans l'espace admin.
 - [ ] **Offre Supabase Pro, vers le 5 janvier 2027** (25 $ par mois, dont 10 $ de crédit machine) : choisir **Small (2 Go)** à part pour chaque projet, soit environ 30 $ le mois pour la vraie base seule, hors taxes. Le « Spend Cap » ne couvre pas les machines : supprimer `san-andreas-test` dès le palier 1000 réussi. Repasser en gratuit après la campagne, avant le renouvellement (vers le 5 février).
