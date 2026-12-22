@@ -2117,6 +2117,12 @@
     [0x18,0x3C,0x7E,0xDB,0xFF,0x24,0x5A,0xA5], [0x42,0x24,0x7E,0xDB,0xFF,0xFF,0xA5,0x42],
     [0x3C,0x7E,0xFF,0x99,0xFF,0x66,0xC3,0x81], [0x24,0x24,0x7E,0xDB,0xFF,0x7E,0x24,0x42]];
   const COUL_INV = ["#ff2d95", "#ff7a2f", "#ffd23f", "#00e5d4"];
+  // Bonus lâchés au hasard par les invaders touchés, et rafales ennemies (réglages faciles à changer ici)
+  const CHANCE_BONUS = 0.05, DUREE_TIR = 5, CHANCE_RAFALE = 0.18, VAGUE_RAFALE = 2;
+  const BONUS = {
+    bouclier: { nom: "BOUCLIER !", couleur: "#00e5d4", forme: [0xFF,0xFF,0xFF,0xFF,0x7E,0x7E,0x3C,0x18] },
+    double: { nom: "DOUBLE TIR !", couleur: "#ffd23f", tirs: 2, forme: [0x00,0x66,0x66,0x66,0x66,0x66,0x66,0x00] },
+    triple: { nom: "TRIPLE TIR !", couleur: "#ff7a2f", tirs: 3, forme: [0x18,0x18,0xDB,0xDB,0xDB,0xDB,0xC3,0x00] } };
   let partie = null, siRaf = 0, siDernier = 0;
   const siTouches = { gauche: false, droite: false };
 
@@ -2133,7 +2139,7 @@
     partie.ennemis = [];
     for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++)
       partie.ennemis.push({ x: 40 + c * 38, y: 50 + r * 30 + Math.min(partie.vague - 1, 4) * 10, r, c, vivant: true });
-    partie.dir = 1; partie.tirs = []; partie.tirsEnn = [];
+    partie.dir = 1; partie.tirs = []; partie.tirsEnn = []; partie.rafale = null;
   }
 
   function demarrerInvaders() {
@@ -2143,11 +2149,13 @@
     fond.addColorStop(0, "#14082B"); fond.addColorStop(1, "#7a2a7e");
     partie = { score: 0, vies: 3, vague: 1, x: LI / 2, tirs: [], tirsEnn: [], ennemis: [], dir: 1, tempoTir: 0.3, tempoEnn: 1.4,
       invincible: 0, pret: 1.3, fini: false, ctx, fond,
+      bonus: [], bouclier: false, nbTirs: 1, tempsTirs: 0, rafale: null, annonce: "", tempsAnnonce: 0,
+      spritesBonus: Object.fromEntries(Object.entries(BONUS).map(([cle, b]) => [cle, spriteInv(b.forme, b.couleur)])),
       sprites: FORMES.map((f, i) => spriteInv(f, COUL_INV[i])),
       etoiles: Array.from({ length: 26 }, (_, i) => [(i * 97) % LI, (i * 53) % 340]) };
     nouvelleVague();
     $("si-rejouer").classList.add("hidden");
-    $("si-msg").textContent = "Glisse ton doigt (ou les flèches) pour te déplacer. Le tir est automatique.";
+    $("si-msg").textContent = "Glisse ton doigt (ou les flèches) pour te déplacer. Le tir est automatique. Attrape les bonus qui tombent !";
     siDernier = performance.now();
     siRaf = requestAnimationFrame(boucleInvaders);
   }
@@ -2161,6 +2169,22 @@
     if (!partie.fini) siRaf = requestAnimationFrame(boucleInvaders);
   }
 
+  // Un invader touché lâche parfois un bonus (un seul à la fois à l'écran)
+  function lacherBonus(e) {
+    if (partie.bonus.length || Math.random() >= CHANCE_BONUS) return;
+    const h = Math.random();
+    let type = h < 0.35 ? "bouclier" : h < 0.75 ? "double" : "triple";
+    if (type === "bouclier" && partie.bouclier) type = "double";
+    partie.bonus.push({ x: e.x + 12, y: e.y + 12, type });
+  }
+
+  function prendreBonus(type) {
+    const p = partie;
+    if (type === "bouclier") p.bouclier = true;
+    else { p.nbTirs = Math.max(p.nbTirs, BONUS[type].tirs); p.tempsTirs = DUREE_TIR; }   // un double ne remplace pas un triple
+    p.annonce = BONUS[type].nom; p.tempsAnnonce = 1.1;
+  }
+
   function majInvaders(dt) {
     const p = partie;
     if (siTouches.gauche) p.x -= 190 * dt;
@@ -2169,10 +2193,26 @@
     if (p.pret > 0) { p.pret -= dt; return; }
     p.invincible = Math.max(0, p.invincible - dt);
 
-    // tir automatique
+    // bonus : ils tombent, on les attrape en passant dessous
+    p.tempsAnnonce = Math.max(0, p.tempsAnnonce - dt);
+    p.tempsTirs = Math.max(0, p.tempsTirs - dt);
+    if (p.tempsTirs <= 0) p.nbTirs = 1;
+    p.bonus = p.bonus.filter(b => {
+      b.y += 100 * dt;
+      if (Math.abs(b.x - p.x) < 24 && b.y > HI - 56 && b.y < HI - 22) { prendreBonus(b.type); return false; }
+      return b.y < HI - 22;
+    });
+
+    // tir automatique (1, 2 ou 3 projectiles)
     p.tempoTir -= dt;
-    if (p.tempoTir <= 0) { p.tirs.push({ x: p.x, y: HI - 42 }); p.tempoTir = 0.42; }
-    p.tirs.forEach(t => { t.y -= 360 * dt; });
+    if (p.tempoTir <= 0) {
+      const y = HI - 42;
+      if (p.nbTirs === 2) p.tirs.push({ x: p.x - 8, y }, { x: p.x + 8, y });
+      else if (p.nbTirs === 3) p.tirs.push({ x: p.x, y }, { x: p.x - 8, y, vx: -45 }, { x: p.x + 8, y, vx: 45 });
+      else p.tirs.push({ x: p.x, y });
+      p.tempoTir = 0.42;
+    }
+    p.tirs.forEach(t => { t.y -= 360 * dt; t.x += (t.vx || 0) * dt; });
     p.tirs = p.tirs.filter(t => t.y > -10);
 
     // déplacement des invaders : plus ils sont peu nombreux, plus ils vont vite
@@ -2195,10 +2235,22 @@
       const bas = {};
       vivants.forEach(e => { if (!bas[e.c] || e.y > bas[e.c].y) bas[e.c] = e; });
       const liste = Object.values(bas), tireur = liste[Math.floor(Math.random() * liste.length)];
-      p.tirsEnn.push({ x: tireur.x + 12, y: tireur.y + 24 });
+      if (p.vague >= VAGUE_RAFALE && !p.rafale && Math.random() < CHANCE_RAFALE) p.rafale = { e: tireur, reste: 3, tempo: 0.6 };
+      else p.tirsEnn.push({ x: tireur.x + 12, y: tireur.y + 24 });
       p.tempoEnn = Math.max(0.3, (1.1 - 0.08 * (p.vague - 1)) * (0.4 + vivants.length / 40));
     }
-    p.tirsEnn.forEach(t => { t.y += (130 + 12 * p.vague) * dt; });
+    // rafale : l'invader clignote 0,6 s, puis lâche 3 gros tirs. L'abattre à temps annule la suite.
+    if (p.rafale) {
+      const f = p.rafale;
+      f.tempo -= dt;
+      if (!f.e.vivant) p.rafale = null;
+      else if (f.tempo <= 0) {
+        p.tirsEnn.push({ x: f.e.x + 12, y: f.e.y + 24, gros: true });
+        f.tempo = 0.16;
+        if (--f.reste <= 0) p.rafale = null;
+      }
+    }
+    p.tirsEnn.forEach(t => { t.y += (130 + 12 * p.vague) * (t.gros ? 1.25 : 1) * dt; });
     p.tirsEnn = p.tirsEnn.filter(t => t.y < HI);
 
     // tirs du joueur contre les invaders
@@ -2207,15 +2259,18 @@
       if (!cible) return true;
       cible.vivant = false;
       p.score += PTS_INV[cible.r];
+      lacherBonus(cible);
       return false;
     });
 
     // tirs ennemis contre le joueur
     if (p.invincible <= 0) {
-      const touche = p.tirsEnn.find(t => Math.abs(t.x - p.x) < 12 && t.y > HI - 48 && t.y < HI - 28);
+      const touche = p.tirsEnn.find(t => Math.abs(t.x - p.x) < (t.gros ? 15 : 12) && t.y > HI - 48 && t.y < HI - 28);
       if (touche) {
         p.tirsEnn = p.tirsEnn.filter(t => t !== touche);
-        p.vies--; p.invincible = 1.6;
+        p.invincible = 1.6;
+        if (p.bouclier) { p.bouclier = false; p.annonce = "BOUCLIER PERDU"; p.tempsAnnonce = 0.9; }
+        else p.vies--;
         if (p.vies <= 0) { finInvaders(); return; }
       }
     }
@@ -2231,17 +2286,39 @@
     p.etoiles.forEach(([a, b]) => x.fillRect(a, b, 2, 2));
     x.fillStyle = "#ff2d95"; x.fillRect(0, HI - 22, LI, 3);
     p.ennemis.forEach(e => { if (e.vivant) x.drawImage(p.sprites[e.r], e.x, e.y); });
+    if (p.rafale && p.rafale.e.vivant && Math.floor(p.rafale.tempo * 12) % 2 === 0) {
+      x.strokeStyle = "#fff3e6"; x.lineWidth = 2; x.strokeRect(p.rafale.e.x - 3, p.rafale.e.y - 3, 30, 30);
+    }
+    p.bonus.forEach(b => {
+      x.fillStyle = "#14082B"; x.fillRect(b.x - 14, b.y - 14, 28, 28);
+      x.strokeStyle = "#fff3e6"; x.lineWidth = 2; x.strokeRect(b.x - 14, b.y - 14, 28, 28);
+      x.drawImage(p.spritesBonus[b.type], b.x - 9, b.y - 9, 18, 18);
+    });
     x.fillStyle = "#ffd23f"; p.tirs.forEach(t => x.fillRect(t.x - 1.5, t.y, 3, 10));
-    x.fillStyle = "#ff7a2f"; p.tirsEnn.forEach(t => x.fillRect(t.x - 1.5, t.y, 3, 10));
+    x.fillStyle = "#ff7a2f"; p.tirsEnn.forEach(t => { if (!t.gros) x.fillRect(t.x - 1.5, t.y, 3, 10); });
+    p.tirsEnn.forEach(t => {
+      if (!t.gros) return;
+      x.fillStyle = "#ff2d95"; x.fillRect(t.x - 4, t.y - 3, 8, 14);
+      x.fillStyle = "#fff3e6"; x.fillRect(t.x - 1.5, t.y, 3, 8);
+    });
     if (p.invincible <= 0 || Math.floor(p.invincible * 10) % 2 === 0) {
       x.fillStyle = "#00e5d4";
       x.fillRect(p.x - 13, HI - 40, 26, 10);
       x.fillRect(p.x - 4, HI - 47, 8, 8);
     }
+    if (p.bouclier) {
+      x.strokeStyle = "#00e5d4"; x.lineWidth = 3;
+      x.beginPath(); x.arc(p.x, HI - 34, 23, Math.PI, 2 * Math.PI); x.stroke();
+    }
+    if (p.nbTirs > 1) {   // temps restant du double ou triple tir
+      x.drawImage(p.spritesBonus[p.nbTirs === 3 ? "triple" : "double"], 8, HI - 17, 14, 14);
+      x.fillStyle = "#ffd23f"; x.fillRect(27, HI - 13, 60 * p.tempsTirs / DUREE_TIR, 6);
+    }
     x.fillStyle = "#fff3e6"; x.font = "bold 16px sans-serif";
     x.textAlign = "left"; x.fillText("SCORE " + p.score, 8, 20);
     x.textAlign = "right"; x.fillText("VIES " + p.vies, LI - 8, 20);
     x.textAlign = "center"; x.fillText("VAGUE " + p.vague, LI / 2, HI - 5);
+    if (p.tempsAnnonce > 0 && p.pret <= 0) { x.font = "bold 20px sans-serif"; x.fillText(p.annonce, LI / 2, HI - 90); }
     if (p.pret > 0) { x.font = "bold 26px sans-serif"; x.fillText("PRÊT ?", LI / 2, HI / 2); }
   }
 
