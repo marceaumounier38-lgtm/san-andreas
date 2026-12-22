@@ -42,6 +42,7 @@
 18. `vss.sql` (contacts VSS) : après `admin.sql` ; relançable sans perdre les contacts
 19. `code_oublie.sql` (un admin donne un nouveau code) : après `admin.sql` et `equipes.sql`, avant le push ; relançable. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 20. `infos.sql` (annonces et programme) : après `admin.sql`, avant le push ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
+21. `pause_commandes.sql` (ouvrir ou fermer les commandes) : après `menu.sql` et `admin.sql`, avant le push ; relançable. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -69,6 +70,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Repas** : toujours gratuits (plus de champ prix dans l'espace admin), les dollars ne servent qu'à la boutique.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
+- **Pause des commandes** : bouton admin dans l'écran Menu (« Mettre les commandes en pause », avec un message). Vaut pour tous les lieux et tout le monde, admins compris ; bloqué côté Supabase par un déclencheur sur `commandes`. Les commandes déjà passées continuent.
 - **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
 - **Adresses Exté** : Alès et les 6 communes qui la touchent. Suggestions de la Base Adresse Nationale (data.geopf.fr, gratuit, sans clé), jamais obligatoires. L'admin a des liens Google Maps, Plans et Waze.
 - **Aide VSS** (menu à 3 tirets) : contacts des responsables de la soirée (appel ou SMS en un appui) et numéros nationaux (17, 114, 15, 3919). Les admins gèrent la liste sur cet écran. Copie gardée sur le téléphone en cas de coupure réseau. **Ne jamais écrire les vrais noms ou numéros dans le dépôt, il est public.**
@@ -124,7 +126,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   | `stock` | 2,66 s | 0 (50 commandes exactement) | stock exact, critère de temps non tenu |
 
   Maximums : processeur 99 %, IOwait 88 %, swap 549 Mo (519 avant le test). Seulement 15 requêtes par seconde en moyenne pendant `melange` : la machine est très probablement en cause, pas l'appli. La limite de l'offre gratuite est entre 200 et 600 joueurs actifs en même temps : ne pas y faire la campagne, ni y refaire de tests.
-- **Avant le palier 1000** : lancer `code_oublie.sql` et `infos.sql` dans le projet test, et ajouter la requête `infos` (ouverture de l'accueil) dans `charge.js`.
+- **Avant le palier 1000** : lancer `code_oublie.sql`, `infos.sql` et `pause_commandes.sql` dans le projet test, et ajouter la requête `infos` (ouverture de l'accueil) dans `charge.js`.
 - Sous 1000 joueurs, `melange` ne dure que 5 minutes par défaut : ajouter `-e DUREE_MIN=15`, car le blocage arrive après une dizaine de minutes.
 - **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; ces trois scripts, `repas_gratuits.sql` et `vss.sql` sont aussi lancés dans le projet test (21 décembre). L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
 - Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.
