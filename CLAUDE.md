@@ -40,6 +40,7 @@
 16. `boutique2.sql` (avatar masculin ou féminin) : après `boutique.sql`, avant le push ; à relancer si `boutique.sql` est relancé
 17. `repas_gratuits.sql` (prix des repas bloqué à 0) : après `menu.sql`, à relancer si `menu.sql` est relancé
 18. `vss.sql` (contacts VSS) : après `admin.sql` ; relançable sans perdre les contacts
+19. `code_oublie.sql` (un admin donne un nouveau code) : après `admin.sql` et `equipes.sql`, avant le push ; relançable. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -47,6 +48,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 
 ## Fonctionnalités en place
 - **Comptes** : pseudo unique + code à 4 chiffres. Inscription, connexion et déconnexion fonctionnent.
+- **Code oublié** : lien sur l'écran de connexion ; un admin cherche le pseudo (onglet Admin), vérifie l'identité, puis Supabase tire un nouveau code au hasard, affiché une seule fois. Impossible sur un compte admin. Journal dans la table `codes_changes`. Le suffixe du mot de passe est écrit dans `index.html` et `code_oublie.sql` : ils doivent rester identiques.
 - **Accueil** : derniers défis, score du joueur et solde en dollars.
 - **Barre du bas fixe** : Défis, Accueil, Jeux, Musique (+ Admin pour les admins). Elle doit rester fixe sur iPhone (bug déjà corrigé quand elle sautait à chaque changement d'onglet, puis quand un espace apparaissait en dessous : à surveiller).
 - **Défis** : créés par un admin. Un scan de QR code permet soit de **commencer** un défi, soit de le **valider** (ce qui donne les points).

@@ -316,6 +316,9 @@
   #eq-rejoindre { margin-top: 6px; }
 
   /* ===== CONSEIL « INSTALLER L'APPLI » (écran de connexion) ===== */
+  .lien { margin-top: 14px; padding: 8px 12px; border: 0; background: none; color: var(--creme); font: 500 17px "Barlow", sans-serif; text-decoration: underline; cursor: pointer; }
+  #nouveau-code { margin-top: 10px; font-size: 56px; font-weight: 700; letter-spacing: 10px; text-indent: 10px; color: var(--or); }
+  #o-liste { margin-top: 14px; text-align: left; }
   .conseil { margin-top: 18px; max-width: 340px; text-align: center; font-size: 15px; line-height: 1.35; opacity: .85; }
 
   /* ===== MENU (commandes) ===== */
@@ -368,6 +371,8 @@
   </div>
   <p id="erreur" role="alert"></p>
   <button type="button" class="scan" id="valider">Se connecter</button>
+  <button type="button" class="lien" id="code-oublie">Code oublié ?</button>
+  <p class="conseil hidden" id="oubli-aide">Va voir un membre de San Andreas avec ton pseudo : il te donnera un nouveau code. Tu gardes tes points et ton avatar.</p>
   <p class="conseil hidden" id="conseil-pwa"></p>
 </section>
 
@@ -428,6 +433,7 @@
     <h2 class="vue-titre">Admin</h2>
     <div class="ligne" id="stats-admin"></div>
     <button type="button" class="scan" id="nouveau-defi">Nouveau défi</button>
+    <div class="actions" style="margin-bottom:16px"><button type="button" class="petit" id="ouvrir-oubli" style="flex:1">Code oublié : aider un joueur</button></div>
     <div id="liste-admin"></div>
   </main>
 
@@ -579,6 +585,23 @@
   </div>
 </div>
 
+<div id="oubli-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Code oublié</h2>
+    <div id="o-recherche">
+      <div class="champ"><label for="o-pseudo">Pseudo du joueur (ou un morceau)</label><input id="o-pseudo" maxlength="16" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+      <button type="button" class="scan" id="o-chercher">Chercher</button>
+      <div id="o-liste" aria-live="polite"></div>
+    </div>
+    <div id="o-resultat" class="hidden">
+      <p id="o-pour" style="margin-top:14px"></p>
+      <p id="nouveau-code"></p>
+      <p style="margin-top:10px">Fais-le noter au joueur : ce code ne sera plus jamais affiché.</p>
+    </div>
+    <div class="actions" style="justify-content:center"><button type="button" class="petit" id="o-fermer">Fermer</button></div>
+  </div>
+</div>
+
 <div id="wordle" class="plein hidden">
   <div class="w-haut"><h2>Wordle West Coast</h2><button type="button" class="rond" id="w-fermer" aria-label="Fermer">&#10005;</button></div>
   <p id="w-msg"></p>
@@ -672,6 +695,8 @@
   $("valider").addEventListener("click", valider);
   ["pseudo", "code"].forEach(id =>
     $(id).addEventListener("keydown", e => { if (e.key === "Enter") valider(); }));
+
+  $("code-oublie").addEventListener("click", () => $("oubli-aide").classList.toggle("hidden"));
 
   function traduire(e) {
     const m = (e.message || "").toLowerCase();
@@ -936,6 +961,69 @@
     $("form-modal").classList.add("hidden");
     oublier("defis", "mosaiques");
     chargerAdmin();
+  });
+
+  // ===== CODE OUBLIÉ (admin) =====
+  // Le nouveau code est tiré au hasard par Supabase (code_oublie.sql), qui vérifie aussi que l'appelant est admin.
+  const ERREURS_OUBLI = {
+    recherche_trop_courte: "Écris au moins 2 caractères.",
+    compte_admin: "Impossible pour un compte admin.",
+    joueur_inconnu: "Ce joueur n'existe plus.",
+    reserve_admin: "Réservé aux admins."
+  };
+  const avisOubli = texte => $("o-liste").replaceChildren(el("p", "vide", texte));
+  const erreurOubli = e => avisOubli(ERREURS_OUBLI[e.message] || "Erreur : " + e.message);
+
+  function carteOubli(j) {
+    const carte = el("div", "carte");
+    carte.append(el("h3", "", j.pseudo));
+    if (j.is_admin) { carte.append(el("p", "", "Compte admin : code non modifiable ici.")); return carte; }
+    const quand = new Date(j.inscrit_le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+    carte.append(el("p", "", "Équipe : " + (j.equipe || "aucune")), el("p", "", "Inscription : " + quand),
+      el("p", "", "Dernier défi réussi : " + (j.dernier_defi || "aucun")));
+    const actions = el("div", "actions");
+    const b = bouton("Donner un nouveau code", "petit", () => donnerCode(j, b));
+    actions.append(b);
+    carte.append(actions);
+    return carte;
+  }
+
+  async function chercherOubli() {
+    const texte = $("o-pseudo").value.trim();
+    if (texte.length < 2) return avisOubli(ERREURS_OUBLI.recherche_trop_courte);
+    $("o-chercher").disabled = true;
+    avisOubli("Recherche…");
+    const { data, error } = await db.rpc("admin_chercher_joueur", { p_recherche: texte });
+    $("o-chercher").disabled = false;
+    if (error) return erreurOubli(error);
+    if (!data.length) return avisOubli("Aucun joueur trouvé.");
+    $("o-liste").replaceChildren(el("p", "", "Vérifie que c'est bien son compte : demande-lui son équipe et son dernier défi."), ...data.map(carteOubli));
+  }
+
+  async function donnerCode(j, b) {
+    if (!confirm("Remplacer le code de " + j.pseudo + " ? L'ancien ne marchera plus.")) return;
+    b.disabled = true;
+    const { data, error } = await db.rpc("admin_nouveau_code", { p_joueur: j.id });
+    b.disabled = false;
+    if (error) return erreurOubli(error);
+    $("o-pour").textContent = "Nouveau code de " + j.pseudo + " :";
+    $("nouveau-code").textContent = data;
+    $("o-recherche").classList.add("hidden");
+    $("o-resultat").classList.remove("hidden");
+  }
+
+  $("ouvrir-oubli").addEventListener("click", () => {
+    $("o-pseudo").value = "";
+    $("o-liste").replaceChildren();
+    $("o-recherche").classList.remove("hidden");
+    $("o-resultat").classList.add("hidden");
+    $("oubli-modal").classList.remove("hidden");
+  });
+  $("o-chercher").addEventListener("click", chercherOubli);
+  $("o-pseudo").addEventListener("keydown", e => { if (e.key === "Enter") chercherOubli(); });
+  $("o-fermer").addEventListener("click", () => {
+    $("oubli-modal").classList.add("hidden");
+    $("nouveau-code").textContent = "";
   });
 
   // ===== MENU : COMMANDES DE REPAS =====
