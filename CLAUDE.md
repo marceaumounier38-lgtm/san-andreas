@@ -50,7 +50,7 @@
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
-**Remise à zéro avant l'ouverture** (ne font pas partie de la liste ci-dessus) : `remise_a_zero_apercu.sql` (ne modifie rien), puis `remise_a_zero.sql` (**efface définitivement** les comptes joueurs et toutes les données de test ; garde les admins, vrais défis, menu, boutique, programme et contacts VSS). Le second refuse de se lancer sans remplacer `NON` par `EFFACER`, sans compte admin, ou après le 27 janvier 2027 à 8 h. Ne jamais les lancer à ma place ni enregistrer `EFFACER` dans le dépôt. Si une nouvelle table contient des données de joueurs, l'ajouter à ces deux scripts.
+**Remise à zéro avant l'ouverture** (ne font pas partie de la liste ci-dessus) : `remise_a_zero_apercu.sql` (ne modifie rien), puis `remise_a_zero.sql` (**efface définitivement** les comptes joueurs et toutes les données de test ; garde les admins, vrais défis, menu, boutique, programme, contacts VSS, membres de la liste et responsables). Le second refuse de se lancer sans remplacer `NON` par `EFFACER`, sans compte admin, ou après le 27 janvier 2027 à 8 h. Ne jamais les lancer à ma place ni enregistrer `EFFACER` dans le dépôt. Si une nouvelle table contient des données de joueurs, l'ajouter à ces deux scripts.
 
 Tout nouveau changement de base passe par un nouveau script SQL séparé, sans modifier les anciens.
 
@@ -89,6 +89,9 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
 
 ## Reste à faire
+**Décidé le 22 décembre 2026 : pause sur les nouveautés.** Priorités : vrais défis et QR codes, offre Supabase payante et test à 1000 (vers le 5 janvier), essai à 25 (vers le 15 janvier).
+- [ ] Saisir les 25 membres et les responsables de chaque lieu dans l'appli (☰ > La liste), avec l'accord de ceux qui donnent leur numéro.
+- [ ] Prévenir le groupe : activer les notifications (☰ > Paramètres), et « Prête » = on part livrer.
 - [x] (Fait le 22 décembre 2026) Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
 - [ ] Supprimer les sons de test : `musique/test1.mp3`, `musique/test2.mp3` et leurs deux lignes dans `musique.js`.
 - [ ] **Remplacer le script de remise à zéro enregistré dans Supabase** par la version du 22 décembre 2026 avec les notifications.
@@ -141,7 +144,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   | `stock` | 2,66 s | 0 (50 commandes exactement) | stock exact, critère de temps non tenu |
 
   Maximums : processeur 99 %, IOwait 88 %, swap 549 Mo (519 avant le test). Seulement 15 requêtes par seconde en moyenne pendant `melange` : la machine est très probablement en cause, pas l'appli. La limite de l'offre gratuite est entre 200 et 600 joueurs actifs en même temps : ne pas y faire la campagne, ni y refaire de tests.
-- **Avant le palier 1000** : lancer `code_oublie.sql`, `infos.sql`, `pause_commandes.sql` et `quartiers.sql` dans le projet test, et ajouter les requêtes `infos` (ouverture de l'accueil) et `guerre_etat` (carte des quartiers) dans `charge.js`.
+- **Avant le palier 1000** : lancer dans le projet test, dans cet ordre, `code_oublie.sql`, `infos.sql`, `pause_commandes.sql`, `quartiers.sql`, `notifications.sql`, `notifications_commandes.sql` et `liste.sql`. Ajouter dans `charge.js` les requêtes `infos` (ouverture de l'accueil), `guerre_etat` (carte des quartiers), `push_abonner` (une fois par jour et par téléphone abonné) et `mes_responsables` (« Mes commandes », au plus une fois par minute).
 - Sous 1000 joueurs, `melange` ne dure que 5 minutes par défaut : ajouter `-e DUREE_MIN=15`, car le blocage arrive après une dizaine de minutes.
 - **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; ces trois scripts, `repas_gratuits.sql` et `vss.sql` sont aussi lancés dans le projet test (21 décembre). L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
 - Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.
