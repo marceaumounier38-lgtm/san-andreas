@@ -47,6 +47,8 @@
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
+**Remise à zéro avant l'ouverture** (ne font pas partie de la liste ci-dessus) : `remise_a_zero_apercu.sql` (ne modifie rien), puis `remise_a_zero.sql` (**efface définitivement** les comptes joueurs et toutes les données de test ; garde les admins, vrais défis, menu, boutique, programme et contacts VSS). Le second refuse de se lancer sans remplacer `NON` par `EFFACER`, sans compte admin, ou après le 27 janvier 2027 à 8 h. Ne jamais les lancer à ma place ni enregistrer `EFFACER` dans le dépôt. Si une nouvelle table contient des données de joueurs, l'ajouter à ces deux scripts.
+
 Tout nouveau changement de base passe par un nouveau script SQL séparé, sans modifier les anciens.
 
 ## Fonctionnalités en place
@@ -83,7 +85,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 ## Reste à faire
 - [x] (Fait le 22 décembre 2026) Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
 - [ ] Supprimer les sons de test : `musique/test1.mp3`, `musique/test2.mp3` et leurs deux lignes dans `musique.js`.
-- [ ] Supprimer les défis de test (`defis.sql`) avant la campagne.
+- [ ] **Remise à zéro** (scripts écrits le 22 décembre 2026, testés sur une base jetable seulement ; aperçu vérifié sur la vraie base, remise à zéro enregistrée dans Supabase mais pas lancée) : répéter dans le projet test, vérifier que tout le groupe est admin, puis lancer sur la vraie base juste avant l'ouverture. Supprime aussi les défis de test (`defis.sql`). Vérifier ensuite le stock du menu.
 - [ ] **Aide VSS** (en ligne depuis le 21 décembre 2026) : avant chaque soirée, n'afficher que les responsables joignables ; supprimer les numéros après la campagne (données personnelles).
 - [ ] Supprimer les adresses de livraison après la campagne (données personnelles).
 - [ ] Vérifier que la carte « Invaders cachés » s'affiche bien (elle ne s'affichait pas chez moi).
