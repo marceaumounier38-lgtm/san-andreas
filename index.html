@@ -265,6 +265,10 @@
   #vue-vss .numero { margin-top: 6px; font-size: 20px; font-weight: 700; color: var(--or); }
   #vue-vss a.petit { flex: 1; padding: 12px; text-align: center; text-decoration: none; }
   #vue-vss a.appel { background: var(--rouge); }
+  .contact a.petit { flex: 1; padding: 12px; text-align: center; text-decoration: none; }
+  .pm-choix { display: block; width: 100%; margin-top: 14px; padding: 14px; font-size: 18px; }
+  #vue-liste h3.section { margin: 26px 0 12px; font: 700 20px "Barlow", sans-serif; }
+  #vue-liste .carte { overflow-wrap: anywhere; }
 
   /* ===== MINI-JEUX ===== */
   .plein { position: fixed; inset: 0; z-index: 55; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
@@ -445,8 +449,8 @@
         <button type="button" role="menuitem" id="menu-quartiers">Quartiers <small>carte</small></button>
         <button type="button" role="menuitem" id="menu-classement">Classement <small>joueurs</small></button>
         <button type="button" role="menuitem" id="menu-vss">Aide VSS <small>contacts</small></button>
-        <button type="button" role="menuitem" id="menu-notifs">Notifications <small>annonces</small></button>
-        <button type="button" role="menuitem" id="menu-quitter">Se déconnecter</button>
+        <button type="button" role="menuitem" id="menu-liste-membres">La liste <small>les membres</small></button>
+        <button type="button" role="menuitem" id="menu-parametres">Paramètres <small>compte</small></button>
       </div>
     </div>
     <!-- Contenu du bouton = tête de l'avatar (remplie par le script plus bas). Il ouvre la boutique. -->
@@ -512,6 +516,8 @@
     <button type="button" class="petit" id="q-zoom">Agrandir la carte</button>
     <div id="q-infos"></div>
   </main>
+
+  <main id="vue-liste" class="hidden"><h2 class="vue-titre">La liste</h2><div id="liste-membres"></div></main>
 
   <main id="vue-vss" class="hidden">
     <h2 class="vue-titre">Aide VSS</h2>
@@ -636,6 +642,33 @@
     <div class="actions" style="justify-content:center">
       <button type="button" class="petit" id="m-annuler">Annuler</button>
       <button type="button" class="petit danger hidden" id="m-suppr">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div id="parametres-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Paramètres</h2>
+    <p id="pm-compte" style="margin-top:12px"></p>
+    <button type="button" class="petit pm-choix" id="menu-notifs">Notifications</button>
+    <button type="button" class="petit danger pm-choix" id="menu-quitter">Se déconnecter</button>
+    <div class="actions" style="justify-content:center"><button type="button" class="petit" id="pm-fermer">Fermer</button></div>
+  </div>
+</div>
+
+<div id="membre-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Membre de la liste</h2>
+    <div class="champ"><label for="mb-nom">Prénom ou surnom</label><input id="mb-nom" maxlength="60" autocomplete="off"></div>
+    <div class="champ"><label for="mb-role">Rôle (facultatif)</label><input id="mb-role" maxlength="80" autocomplete="off"></div>
+    <div class="champ"><label for="mb-tel">Téléphone (facultatif, pour être responsable d'un lieu)</label><input id="mb-tel" type="tel" maxlength="20" autocomplete="off"></div>
+    <p style="margin-top:8px;opacity:.85">Le numéro n'apparaît jamais dans la liste. Il est montré aux joueurs qui ont une commande en cours dans le lieu dont ce membre est responsable.</p>
+    <label class="coche"><input type="checkbox" id="mb-visible"> Visible dans la liste</label>
+    <p id="mb-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan" id="mb-ok">Enregistrer</button>
+    <div class="actions" style="justify-content:center">
+      <button type="button" class="petit" id="mb-annuler">Annuler</button>
+      <button type="button" class="petit danger hidden" id="mb-suppr">Supprimer</button>
     </div>
   </div>
 </div>
@@ -904,7 +937,7 @@
   const oublierScores = () => oublier("classement", "ma-place", "mosaiques", "equipes", "quartiers");   // après un gain de points
 
   // ===== NAVIGATION ENTRE LES ÉCRANS =====
-  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu", "programme", "quartiers", "vss"];
+  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu", "programme", "quartiers", "liste", "vss"];
   let menuTimer = null;     // rafraîchissement automatique de l'écran Menu
   function aller(vue) {
     clearInterval(menuTimer); menuTimer = null;
@@ -919,6 +952,7 @@
     if (vue === "menu") chargerMenu();
     if (vue === "programme") chargerProgramme();
     if (vue === "quartiers") chargerQuartiers();      // dans quartiers.js
+    if (vue === "liste") chargerListe();
     if (vue === "vss") chargerVss();
     $("contenu").scrollTop = 0;
   }
@@ -1587,6 +1621,8 @@
       statutsConnus.set(c.id, c.statut);
     });
     if (!r.data.length) { $("menu-corps").replaceChildren(el("p", "vide", "Tu n'as pas encore commandé.")); return; }
+    const contacts = await responsablesPour(r.data);
+    if (menuOnglet !== "mes") return;      // le joueur a changé d'onglet pendant le chargement
     $("menu-corps").replaceChildren(...r.data.map(c => {
       const c1 = el("div", "carte" + (c.statut === "prete" ? " prete" : c.statut === "servie" || c.statut === "annulee" ? " fait" : ""));
       c1.append(el("h3", "", "N° " + c.id + " · " + c.nom_item));
@@ -1602,6 +1638,7 @@
         actions.append(bouton("Annuler", "petit danger", () => annulerCommande(c)));
         c1.append(actions);
       }
+      if (EN_COURS.includes(c.statut) && contacts[c.lieu]) c1.append(blocResponsable(c, contacts[c.lieu]));
       return c1;
     }));
     if (r.data.some(c => EN_COURS.includes(c.statut))) surveiller("mes", menuMes, 15);
@@ -1769,6 +1806,103 @@
   });
 
   $("menu-resto").addEventListener("click", () => { fermerMenu(); menuOnglet = "commander"; aller("menu"); });
+
+  // ===== LA LISTE (liste.sql) =====
+  // Noms et numéros sont dans Supabase, jamais dans ce fichier : le dépôt est public.
+  let membreEdite = null;
+
+  async function chargerListe() {
+    const zone = $("liste-membres");
+    if (!zone.children.length) zone.replaceChildren(el("p", "vide", "Chargement…"));
+    const { data, error } = await garder("liste", admin ? 0 : 300, () => db.rpc("liste_membres"));
+    if (error) { zone.replaceChildren(el("p", "vide", "Liste indisponible, réessaie plus tard.")); return; }
+    const blocs = admin && data.responsables ? choixResponsables(data) : [];
+    if (!data.membres.length) blocs.push(el("p", "vide", "La liste arrive bientôt !"));
+    data.membres.forEach(m => {
+      const c = el("div", "carte" + (m.visible === false ? " fait" : ""));
+      c.append(el("h3", "", m.nom + (m.visible === false ? " (masqué)" : "")));
+      if (m.role) c.append(el("p", "", m.role));
+      if (admin && data.responsables) {
+        c.append(el("p", "", m.telephone ? telLisible(m.telephone) + " (vu par les admins)" : "Pas de numéro"));
+        const actions = el("div", "actions");
+        actions.append(bouton("Modifier", "petit", () => ouvrirMembre(m)));
+        c.append(actions);
+      }
+      blocs.push(c);
+    });
+    zone.replaceChildren(...blocs);
+  }
+
+  // Admin : qui les joueurs peuvent appeler, lieu par lieu
+  function choixResponsables(data) {
+    const joignables = data.membres.filter(m => m.telephone);
+    const carte = el("div", "carte");
+    carte.append(el("h3", "", "Responsables des livraisons"),
+      el("p", "", "Leur numéro est montré aux joueurs qui ont une commande en cours dans ce lieu. Demande-leur leur accord."));
+    Object.entries(LIEUX).forEach(([lieu, l]) => {
+      const champ = el("div", "champ"), nom = el("label", "", l.nom), choix = el("select");
+      choix.id = "resp-" + lieu; nom.htmlFor = choix.id;
+      choix.append(new Option("Personne", ""), ...joignables.map(m => new Option(m.nom, m.id)));
+      choix.value = data.responsables[lieu] || "";
+      choix.addEventListener("change", async () => {
+        choix.disabled = true;
+        const { error } = await db.rpc("admin_responsable", { p_lieu: lieu, p_membre: choix.value ? Number(choix.value) : null });
+        message(error ? "Erreur : " + error.message : "Responsable enregistré.");
+        chargerListe();
+      });
+      champ.append(nom, choix);
+      carte.append(champ);
+    });
+    return [carte, bouton("Nouveau membre", "scan", () => ouvrirMembre(null)), el("h3", "section", "Membres")];
+  }
+
+  function ouvrirMembre(m) {
+    membreEdite = m;
+    $("mb-nom").value = m ? m.nom : "";
+    $("mb-role").value = m ? m.role : "";
+    $("mb-tel").value = m && m.telephone ? telLisible(m.telephone) : "";
+    $("mb-visible").checked = m ? m.visible : true;
+    $("mb-suppr").classList.toggle("hidden", !m);
+    $("mb-erreur").textContent = "";
+    $("membre-modal").classList.remove("hidden");
+  }
+  async function finMembre(fonction, parametres) {
+    $("mb-ok").disabled = $("mb-suppr").disabled = true;
+    const { error } = await db.rpc(fonction, parametres);
+    $("mb-ok").disabled = $("mb-suppr").disabled = false;
+    if (error) { $("mb-erreur").textContent = "Erreur : " + error.message; return; }
+    $("membre-modal").classList.add("hidden");
+    chargerListe();
+  }
+  $("mb-ok").addEventListener("click", () => {
+    const nom = $("mb-nom").value.trim(), tel = $("mb-tel").value.replace(/[^0-9+]/g, "");
+    if (!nom) { $("mb-erreur").textContent = "Le nom est obligatoire."; return; }
+    if (tel && !/^(0\d{9}|\+\d{9,15})$/.test(tel)) { $("mb-erreur").textContent = "Numéro invalide (10 chiffres, ou +33…)."; return; }
+    finMembre("admin_membre_enregistrer", { p_id: membreEdite ? membreEdite.id : null, p_nom: nom,
+      p_role: $("mb-role").value.trim(), p_telephone: tel, p_visible: $("mb-visible").checked });
+  });
+  $("mb-suppr").addEventListener("click", () => {
+    if (confirm("Supprimer " + membreEdite.nom + " de la liste ?")) finMembre("admin_membre_supprimer", { p_id: membreEdite.id });
+  });
+  $("mb-annuler").addEventListener("click", () => $("membre-modal").classList.add("hidden"));
+  $("menu-liste-membres").addEventListener("click", () => { fermerMenu(); aller("liste"); });
+
+  // Joueur : responsables des lieux où il a une commande en cours (au plus une requête par minute). En cas d'erreur, aucun bouton.
+  async function responsablesPour(commandes) {
+    const lieux = [...new Set(commandes.filter(c => c.lieu && EN_COURS.includes(c.statut)).map(c => c.lieu))].sort();
+    if (!lieux.length) return {};
+    const { data, error } = await garder("responsables " + lieux.join(), 60, () => db.rpc("mes_responsables"));
+    return error || !data ? {} : data;
+  }
+  function blocResponsable(c, r) {
+    const bloc = el("div", "contact"), actions = el("div", "actions");
+    const texte = encodeURIComponent("Bonjour, c'est pour ma commande n°" + c.id + " (" + c.nom_item + ") : ");
+    bloc.append(el("p", "", "Un souci ? " + r.nom + ", responsable " + LIEUX[c.lieu].nom + " :"));
+    actions.append(lienTel("SMS", "petit", "sms:" + r.telephone + "?&body=" + texte),     // « ?& » : compris par iPhone et Android
+      lienTel("Appeler", "petit", "tel:" + r.telephone));
+    bloc.append(actions);
+    return bloc;
+  }
 
   // ===== AIDE VSS =====
   // Les contacts sont dans Supabase (vss.sql), jamais dans ce fichier : le dépôt est public.
@@ -2164,9 +2298,17 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") fermerMenu(); });
   $("menu-boutique").addEventListener("click", () => { fermerMenu(); ouvrirBoutique(); });
   $("menu-quitter").addEventListener("click", async () => {
-    fermerMenu();
-    if (confirm("Te déconnecter ?")) { await db.auth.signOut(); memoire.clear(); oublierAdresses(); oublierVss(); ouvrirAccueil(); }
+    if (confirm("Te déconnecter ?")) { $("parametres-modal").classList.add("hidden"); await db.auth.signOut(); memoire.clear(); $("liste-membres").replaceChildren(); oublierAdresses(); oublierVss(); ouvrirAccueil(); }
   });
+  $("menu-parametres").addEventListener("click", async () => {
+    fermerMenu();
+    $("pm-compte").textContent = "";
+    $("parametres-modal").classList.remove("hidden");
+    const { data: { session } } = await db.auth.getSession();
+    const pseudo = session && session.user.user_metadata && session.user.user_metadata.pseudo;
+    if (pseudo) $("pm-compte").textContent = "Connecté : " + pseudo;
+  });
+  $("pm-fermer").addEventListener("click", () => $("parametres-modal").classList.add("hidden"));
   $("menu-classement").addEventListener("click", () => { fermerMenu(); aller("classement"); });
   $("menu-equipes").addEventListener("click", () => { fermerMenu(); ouvrirEquipes(false); });
 

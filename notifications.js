@@ -92,7 +92,7 @@ function pushProposer(inscription) {
 }
 
 $("menu-notifs").addEventListener("click", () => {
-  fermerMenu();
+  $("parametres-modal").classList.add("hidden");
   pushProposee = false;
   $("n-erreur").textContent = "";
   $("notifs-modal").classList.remove("hidden");
