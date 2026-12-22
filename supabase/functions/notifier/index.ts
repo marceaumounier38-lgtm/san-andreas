@@ -45,7 +45,8 @@ Deno.serve(async (req) => {
 
     let envoyes = 0;
     const disparus: number[] = [], echecs: string[] = [];
-    await Promise.all(lot.telephones.map(async (t: Telephone) => {
+    const envoyer = async (t: Telephone, dernierEssai: boolean): Promise<void> => {
+      let raison: string, passager = true;       // passager = ça vaut la peine de réessayer
       try {
         const d = webpush.generateRequestDetails(
           { endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, message,
@@ -54,18 +55,25 @@ Deno.serve(async (req) => {
           method: "POST", headers: d.headers as Record<string, string>, body: new Uint8Array(d.body!),
           signal: AbortSignal.timeout(20000),
         });
-        const detail = r.ok ? "" : (await r.text()).slice(0, 150);
-        if (r.ok) { await r.body?.cancel(); envoyes++; }
-        else if (r.status === 404 || r.status === 410) disparus.push(t.id);   // appli désinstallée
-        else echecs.push(`${new URL(t.endpoint).hostname} ${r.status} ${detail}`);
+        if (r.ok) { await r.body?.cancel(); envoyes++; return; }
+        const detail = (await r.text()).slice(0, 150);
+        if (r.status === 404 || r.status === 410) { disparus.push(t.id); return; }   // appli désinstallée
+        raison = `${new URL(t.endpoint).hostname} ${r.status} ${detail}`;
+        passager = r.status === 429 || r.status >= 500;
       } catch (e) {
-        echecs.push((e as Error).message);
+        raison = (e as Error).message;
       }
-    }));
+      if (passager && !dernierEssai) {
+        await new Promise((ok) => setTimeout(ok, 2000));
+        return envoyer(t, true);
+      }
+      echecs.push(raison);
+    };
+    await Promise.all(lot.telephones.map((t: Telephone) => envoyer(t, false)));
     if (echecs.length) console.error("Échecs :", [...new Set(echecs)].slice(0, 10));
 
     await rpc("push_bilan", { p_annonce: test ? null : annonce_id, p_envoyes: envoyes, p_disparus: disparus });
-    return repondre({ envoyes, disparus: disparus.length, echecs: echecs.length, restants: lot.restants });
+    return repondre({ envoyes, disparus: disparus.length, echecs: echecs.length, raisons: [...new Set(echecs)].slice(0, 3), restants: lot.restants });
   } catch (e) {
     return repondre({ erreur: (e as Error).message }, 400);
   }

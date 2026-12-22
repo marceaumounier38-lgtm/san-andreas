@@ -29,14 +29,24 @@ async function pushEnregistrer(abonnement) {
   const { endpoint, keys } = abonnement.toJSON();
   const { error } = await db.rpc("push_abonner", { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
   if (error) throw error;
-  localStorage.setItem("push-compte", session.user.id);
+  localStorage.setItem("push-compte", pushMarque(session.user.id, endpoint));
 }
+// Ce qui a été enregistré : quel compte, quel jour, quelle adresse de notification
+const pushMarque = (compte, endpoint) => [compte, new Date().toLocaleDateString("sv-SE"), endpoint].join(" ");
+const pushSabonner = sw => sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushCleOctets() });
 
-// À l'ouverture de l'appli ou au changement de compte : aucune requête si tout est déjà enregistré
+// À l'ouverture de l'appli : réenregistre ce téléphone une fois par jour, ou si son compte ou son adresse a changé.
+// Sans cela, un téléphone effacé de Supabase afficherait « activées » sans plus jamais rien recevoir.
 db.auth.onAuthStateChange((_, session) => {
-  if (!session || localStorage.getItem("push-compte") === session.user.id) return;
+  if (!session) return;
   setTimeout(async () => {
-    try { const a = await pushAbonnement(); if (a) await pushEnregistrer(a); }
+    try {
+      let a = await pushAbonnement();
+      // abonnement perdu par le téléphone alors que le joueur ne l'a pas désactivé : on le refait
+      if (!a && localStorage.getItem("push-compte") && pushPossible && Notification.permission === "granted")
+        a = await pushSabonner(await navigator.serviceWorker.ready);
+      if (a && localStorage.getItem("push-compte") !== pushMarque(session.user.id, a.endpoint)) await pushEnregistrer(a);
+    }
     catch (e) { console.warn("Notifications :", e.message); }
   }, 0);
 });
@@ -76,6 +86,8 @@ $("menu-notifs").addEventListener("click", () => {
   $("n-erreur").textContent = "";
   $("notifs-modal").classList.remove("hidden");
   afficherNotifications();
+  // ouvrir cet écran vérifie aussi que Supabase connaît bien ce téléphone
+  pushAbonnement().then(a => a && pushEnregistrer(a)).catch(e => { $("n-erreur").textContent = "Erreur : " + e.message; });
 });
 $("n-fermer").addEventListener("click", () => $("notifs-modal").classList.add("hidden"));
 
@@ -93,7 +105,7 @@ $("n-activer").addEventListener("click", () => pushAction("n-activer", async () 
   if (await Notification.requestPermission() !== "granted") return;
   const sw = await navigator.serviceWorker.ready;
   const abonnement = await sw.pushManager.getSubscription()
-    || await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushCleOctets() });
+    || await pushSabonner(sw);
   try { await pushEnregistrer(abonnement); }
   catch (e) { await abonnement.unsubscribe(); throw e; }     // sinon l'écran dirait « activées » à tort
   message("Notifications activées !");
@@ -132,16 +144,16 @@ let pushEnCours = false;
 async function pushEnvoyer(annonceId) {
   if (pushEnCours) { message("Un envoi est déjà en cours."); return; }
   pushEnCours = true;
-  let envoyes = 0, echecs = 0;
+  let envoyes = 0, echecs = 0, raisons = [];
   try {
     for (;;) {
       const r = await pushAppeler({ annonce_id: annonceId });
-      envoyes += r.envoyes; echecs += r.echecs;
+      envoyes += r.envoyes; echecs += r.echecs; raisons = [...new Set([...raisons, ...(r.raisons || [])])].slice(0, 3);
       if (!r.restants) break;
       $("a-push-etat").textContent = "Envoi en cours : " + envoyes + " envoyées, encore " + r.restants + ". Garde l'appli ouverte.";
       await new Promise(ok => setTimeout(ok, PUSH_PAUSE * 1000));
     }
-    $("a-push-etat").textContent = "Notification envoyée à " + envoyes + " téléphone(s)" + (echecs ? ", " + echecs + " échec(s)" : "") + ".";
+    $("a-push-etat").textContent = "Notification envoyée à " + envoyes + " téléphone(s)" + (echecs ? ", " + echecs + " échec(s) : " + raisons.join(" ; ") : "") + ".";
   } catch (e) {
     $("a-push-etat").textContent = "Envoi interrompu après " + envoyes + " téléphone(s) : " + e.message + ". Tu peux le reprendre plus bas.";
   }

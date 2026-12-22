@@ -9,7 +9,8 @@ self.addEventListener("push", e => {
   e.waitUntil(self.registration.showNotification("San Andreas", {
     body: m.texte || "Nouvelle annonce, ouvre l'appli !",
     icon: "icon-192.png",
-    tag: "annonce-" + (m.id || "")
+    tag: "annonce-" + (m.id || ""),
+    renotify: true      // sinon Android remplace en silence une notification du même nom (cas du bouton de test)
   }));
 });
 
