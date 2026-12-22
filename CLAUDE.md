@@ -90,6 +90,10 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 
 ## Reste à faire
 **Décidé le 22 décembre 2026 : pause sur les nouveautés.** Priorités : vrais défis et QR codes, offre Supabase payante et test à 1000 (vers le 5 janvier), essai à 25 (vers le 15 janvier).
+- [ ] **Adresse du site, à décider avec le groupe début janvier 2027** : l'adresse actuelle (`….github.io/san-andreas/`) affiche mon nom. **À régler avant d'imprimer les QR codes** (ils contiennent l'adresse) et avant l'essai à 25.
+  - Choix : nom de domaine (environ 5 à 10 € par an, conseil de Claude, ex. `san-andreas-ales.fr`, qui semblait libre le 22 décembre 2026) ou organisation GitHub gratuite (`san-andreas-ales.github.io`).
+  - Ensuite : DNS et GitHub Pages, attendre le HTTPS, puis tester installation, QR code et notification sur iPhone et Android, et le Wi-Fi de l'école (un domaine neuf peut être bloqué).
+  - Sur les téléphones déjà équipés : réinstaller l'appli depuis la nouvelle adresse, se reconnecter et réactiver les notifications.
 - [ ] Saisir les 25 membres et les responsables de chaque lieu dans l'appli (☰ > La liste), avec l'accord de ceux qui donnent leur numéro.
 - [ ] Prévenir le groupe : activer les notifications (☰ > Paramètres), et « Prête » = on part livrer.
 - [x] (Fait le 22 décembre 2026) Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).
