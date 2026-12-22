@@ -46,7 +46,7 @@
 22. `quartiers.sql` (guerre des quartiers) : après `jeux.sql`, `suite.sql` et `equipes.sql`, avant le push ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 23. `notifications.sql` (notifications push des annonces) : après `infos.sql` ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026 (Edge Function `notifier` déployée aussi), pas dans le projet test ; appli en ligne sur `main` depuis le 22 décembre 2026. À lancer avant les scripts de remise à zéro, qui lisent ses tables
 24. `notifications_commandes.sql` (commande prête ou annulée) : après `notifications.sql` et `menu.sql` ; relançable sans perte. Recoller ensuite `supabase/functions/notifier/index.ts` dans Supabase. Lancé sur la vraie base le 22 décembre 2026 (`notifier` à jour aussi), pas dans le projet test
-25. `liste.sql` (membres de la liste, responsables des livraisons) : après `admin.sql` et `livraison.sql`, avant le push ; relançable sans perte. **Pas encore lancé** (écrit le 22 décembre 2026)
+25. `liste.sql` (membres de la liste, responsables des livraisons) : après `admin.sql` et `livraison.sql`, avant le push ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -84,7 +84,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
 - **Adresses Exté** : Alès et les 6 communes qui la touchent. Suggestions de la Base Adresse Nationale (data.geopf.fr, gratuit, sans clé), jamais obligatoires. L'admin a des liens Google Maps, Plans et Waze.
 - **Aide VSS** (menu à 3 tirets) : contacts des responsables de la soirée (appel ou SMS en un appui) et numéros nationaux (17, 114, 15, 3919). Les admins gèrent la liste sur cet écran. Copie gardée sur le téléphone en cas de coupure réseau. **Ne jamais écrire les vrais noms ou numéros dans le dépôt, il est public.**
-- **La liste** (menu à 3 tirets) : prénoms ou surnoms et rôles des membres, gérés par les admins sur cet écran. Les numéros n'y sont montrés qu'aux admins. Un admin choisit le **responsable de chaque lieu** : son numéro (SMS, appel) apparaît dans « Mes commandes », seulement pour un joueur qui a une commande en cours dans ce lieu (tri fait par Supabase). **Ne jamais écrire les vrais noms ou numéros dans le dépôt, il est public.**
+- **La liste** (menu à 3 tirets ; en ligne et testée à deux le 22 décembre 2026) : prénoms ou surnoms et rôles des membres, gérés par les admins sur cet écran. Les numéros n'y sont montrés qu'aux admins. Un admin choisit le **responsable de chaque lieu** : son numéro (SMS, appel) apparaît dans « Mes commandes », seulement pour un joueur qui a une commande en cours dans ce lieu (tri fait par Supabase). **Ne jamais écrire les vrais noms ou numéros dans le dépôt, il est public.**
 - **Musique** (barre du bas) : lecteur dans `musique.js`, avec un mini-lecteur au-dessus de la barre du bas. L'onglet reste caché tant que la liste `MORCEAUX` est vide. **Le dépôt est public : n'ajouter les MP3 que le jour de leur sortie.**
 - L'écran de connexion contient une ligne qui recommande d'utiliser l'appli en web app (ajoutée à l'écran d'accueil).
 
