@@ -43,6 +43,7 @@
 19. `code_oublie.sql` (un admin donne un nouveau code) : après `admin.sql` et `equipes.sql`, avant le push ; relançable. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 20. `infos.sql` (annonces et programme) : après `admin.sql`, avant le push ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 21. `pause_commandes.sql` (ouvrir ou fermer les commandes) : après `menu.sql` et `admin.sql`, avant le push ; relançable. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
+22. `quartiers.sql` (guerre des quartiers) : après `jeux.sql`, `suite.sql` et `equipes.sql`, avant le push ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -66,10 +67,11 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - **Wordle** sur le vocabulaire West Coast (mots anglais).
   - **San Invaders** : un vrai jeu de tir type Space Invaders en pixel art rétro. Seuils : 350 = 1 pt, 600 = 2, 1000 = 3, 1500 = 4, 2000 = 5.
 - **Monnaie « dollars »** : séparée du classement, **100 points = 1 dollar**.
-- **Menu à 3 tirets** (en haut) : Menu, Programme, Boutique, Équipes, Classement, Aide VSS, Se déconnecter.
+- **Menu à 3 tirets** (en haut) : Menu, Programme, Boutique, Équipes, Quartiers, Classement, Aide VSS, Se déconnecter.
 - **Boutique + avatar** : personnage en pixel art en pied, dessiné en code dans `avatar.js` (aucune image). 6 articles : lunettes 0,10 $, bandana 0,20 $, casquette 0,30 $, baskets 0,50 $, maillot de basket à la couleur de l'équipe 0,80 $, jean 1,20 $ (prix provisoires). Peau, coiffure et tenue de départ gratuites. À l'inscription, le joueur choisit son équipe puis son avatar (masculin ou féminin, 4 teintes de peau, coiffure). On essaie avant d'acheter. La tête de l'avatar est dans le classement et dans le rond en haut à droite, qui ouvre la boutique.
 - **Repas** : toujours gratuits (plus de champ prix dans l'espace admin), les dollars ne servent qu'à la boutique.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
+- **Guerre des quartiers** (menu à 3 tirets > Quartiers) : carte dessinée en code dans `quartiers.js`, un territoire en jeu par jour : Clavières, Croupillac, Basse Meuh Ouest, Basse Meuh Est, Pinède (du 27 au 31 janvier 2027). La meilleure moyenne de points par joueur actif gagne, avec 10 joueurs actifs minimum. La journée est figée à la première ouverture de la carte après minuit. À la fin : le plus de territoires, puis la meilleure moyenne de la semaine. Dates, minimum et remise à zéro : voir le début de `quartiers.sql`. La récompense sera donnée hors de l'appli.
 - **Menu (repas)** : l'admin ajoute les articles, les utilisateurs commandent et Supabase suit les commandes en direct. Certains **articles sont cachés** et ne deviennent visibles qu'à partir d'un certain nombre de points (seuil à définir).
 - **Pause des commandes** : bouton admin dans l'écran Menu (« Mettre les commandes en pause », avec un message). Vaut pour tous les lieux et tout le monde, admins compris ; bloqué côté Supabase par un déclencheur sur `commandes`. Les commandes déjà passées continuent.
 - **Livraison des commandes** : le joueur choisit Pinède ou Basse Meuh (+ numéro d'appartement) ou Exté (+ adresse complète). Chaque admin choisit son lieu de travail dans « File d'attente » et ne voit que les commandes de ce lieu (plus celles en cours sans lieu).
@@ -89,6 +91,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] **Test de charge** : paliers 50 et 200 réussis, **paliers 600 et 1000 échoués** : mémoire insuffisante sur l'offre gratuite, à refaire sur une machine payante (voir la section « Test de charge »).
 - [ ] Monter les limites d'inscription sur la **vraie base** avant le 27 janvier (Authentication > Rate Limits : inscriptions 1000, jetons 2000), puis les baisser après le lancement.
 - [ ] **Prix de la boutique** : à fixer avec les collègues (Table Editor > `boutique_articles` > `prix`, en points). Tester ensuite sur iPhone et Android.
+- [ ] **Guerre des quartiers** : pour l'essai à 25, baisser `min_actifs`, puis tout remettre à zéro (commandes au début de `quartiers.sql`).
 - [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
 - [ ] Écrire les **vrais défis** et **imprimer les QR codes**. Je les saisirai directement dans l'appli avec mes collègues ; le délai me paraît large (décidé le 22 décembre 2026).
   - À décider avec eux : idées et lieux, nombre de défis (conseil de Claude : 20 à 30, plus 5 mosaïques cachées), nombre de membres disponibles chaque jour pour montrer les QR codes de validation.
@@ -127,7 +130,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   | `stock` | 2,66 s | 0 (50 commandes exactement) | stock exact, critère de temps non tenu |
 
   Maximums : processeur 99 %, IOwait 88 %, swap 549 Mo (519 avant le test). Seulement 15 requêtes par seconde en moyenne pendant `melange` : la machine est très probablement en cause, pas l'appli. La limite de l'offre gratuite est entre 200 et 600 joueurs actifs en même temps : ne pas y faire la campagne, ni y refaire de tests.
-- **Avant le palier 1000** : lancer `code_oublie.sql`, `infos.sql` et `pause_commandes.sql` dans le projet test, et ajouter la requête `infos` (ouverture de l'accueil) dans `charge.js`.
+- **Avant le palier 1000** : lancer `code_oublie.sql`, `infos.sql`, `pause_commandes.sql` et `quartiers.sql` dans le projet test, et ajouter les requêtes `infos` (ouverture de l'accueil) et `guerre_etat` (carte des quartiers) dans `charge.js`.
 - Sous 1000 joueurs, `melange` ne dure que 5 minutes par défaut : ajouter `-e DUREE_MIN=15`, car le blocage arrive après une dizaine de minutes.
 - **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; ces trois scripts, `repas_gratuits.sql` et `vss.sql` sont aussi lancés dans le projet test (21 décembre). L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
 - Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.

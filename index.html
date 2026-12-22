@@ -241,6 +241,24 @@
   #etat-commandes .petit { width: 100%; margin-bottom: 16px; }
   .petit:disabled { opacity: .45; }
 
+  /* ===== GUERRE DES QUARTIERS ===== */
+  #q-carte { margin: 0 -8px; border: 3px solid var(--creme); border-radius: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; background: #CFC39A; }
+  #q-carte svg { display: block; width: 100%; height: auto; }
+  #q-carte.grand svg { width: 1000px; }
+  #q-carte .q-nom { font: 700 84px "UnifrakturCook", "Old English Text MT", serif; text-anchor: middle; fill: var(--creme); stroke: var(--nuit); stroke-width: 18px; stroke-linejoin: round; paint-order: stroke; }
+  #q-carte .q-num { font: 700 56px "Barlow", sans-serif; text-anchor: middle; fill: var(--nuit); }
+  #q-carte .q-rues { display: none; font: 700 28px "Barlow", sans-serif; fill: #33322F; stroke: #F1ECDB; stroke-width: 6px; paint-order: stroke; }
+  #q-carte.grand .q-rues { display: block; }
+  #q-carte.grand .q-nom { font-size: 60px; stroke-width: 14px; }
+  #q-carte .q-enjeu { animation: clignote 1.4s ease-in-out infinite alternate; }
+  @keyframes clignote { from { fill-opacity: .25; } to { fill-opacity: .75; } }
+  @media (prefers-reduced-motion: reduce) { #q-carte .q-enjeu { animation: none; } }
+  #q-zoom { width: 100%; margin: 10px 0 4px; }
+  #q-infos .pause { margin-top: 14px; font-weight: 700; }
+  #q-infos h3.section { margin: 24px 0 4px; font: 700 20px "Barlow", sans-serif; }
+  #q-infos .q-terne { opacity: .6; }
+  #q-infos .q-regle { margin-top: 8px; font-size: 17px; line-height: 1.35; opacity: .9; }
+
   /* ===== AIDE VSS ===== */
   #vue-vss h3.section { margin: 26px 0 12px; font: 700 20px "Barlow", sans-serif; }
   #vue-vss .intro { font-size: 17px; line-height: 1.4; }
@@ -424,6 +442,7 @@
         <button type="button" role="menuitem" id="menu-programme">Programme <small>semaine</small></button>
         <button type="button" role="menuitem" id="menu-boutique">Boutique <small>mon avatar</small></button>
         <button type="button" role="menuitem" id="menu-equipes">Équipes <small id="menu-equipes-info"></small></button>
+        <button type="button" role="menuitem" id="menu-quartiers">Quartiers <small>carte</small></button>
         <button type="button" role="menuitem" id="menu-classement">Classement <small>joueurs</small></button>
         <button type="button" role="menuitem" id="menu-vss">Aide VSS <small>contacts</small></button>
         <button type="button" role="menuitem" id="menu-quitter">Se déconnecter</button>
@@ -485,6 +504,13 @@
   </main>
 
   <main id="vue-programme" class="hidden"><h2 class="vue-titre">Programme</h2><div id="liste-programme"></div></main>
+
+  <main id="vue-quartiers" class="hidden">
+    <h2 class="vue-titre">Guerre des quartiers</h2>
+    <div id="q-carte"></div>
+    <button type="button" class="petit" id="q-zoom">Agrandir la carte</button>
+    <div id="q-infos"></div>
+  </main>
 
   <main id="vue-vss" class="hidden">
     <h2 class="vue-titre">Aide VSS</h2>
@@ -860,10 +886,10 @@
     return reponse;
   }
   const oublier = (...cles) => cles.forEach(c => memoire.delete(c));
-  const oublierScores = () => oublier("classement", "ma-place", "mosaiques", "equipes");   // après un gain de points
+  const oublierScores = () => oublier("classement", "ma-place", "mosaiques", "equipes", "quartiers");   // après un gain de points
 
   // ===== NAVIGATION ENTRE LES ÉCRANS =====
-  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu", "programme", "vss"];
+  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu", "programme", "quartiers", "vss"];
   let menuTimer = null;     // rafraîchissement automatique de l'écran Menu
   function aller(vue) {
     clearInterval(menuTimer); menuTimer = null;
@@ -877,6 +903,7 @@
     if (vue === "jeux") chargerJeux();
     if (vue === "menu") chargerMenu();
     if (vue === "programme") chargerProgramme();
+    if (vue === "quartiers") chargerQuartiers();      // dans quartiers.js
     if (vue === "vss") chargerVss();
     $("contenu").scrollTop = 0;
   }
@@ -2546,5 +2573,6 @@
   ouvrirAccueil();
 </script>
 <script src="musique.js"></script>
+<script src="quartiers.js"></script>
 </body>
 </html>
