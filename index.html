@@ -851,8 +851,10 @@
     if (!res.data.session) return erreur("Compte créé mais pas connecté : désactive « Confirm email » dans Supabase.");
     $("code").value = "";
     memoire.clear();
+    const scanEnAttente = sessionStorage.getItem("jetonEnAttente");
     aller("accueil");
-    if (modeInscription) { monEquipe = null; avatarACreer = true; ouvrirEquipes(true); }   // choix d'équipe, puis de l'avatar, juste après l'inscription
+    if (!modeInscription && !scanEnAttente) pushProposer(false);   // nouveau téléphone (dans notifications.js)
+    if (modeInscription) { monEquipe = null; avatarACreer = true; ouvrirEquipes(true); }   // choix d'équipe, puis de l'avatar, puis des notifications
   }
 
   // ===== ACCUEIL AVEC LES VRAIES DONNÉES =====
@@ -2193,7 +2195,7 @@
 
   async function ouvrirBoutique(creation) {
     const { data, error } = await db.rpc("boutique");
-    if (error || !data) { message("Boutique indisponible, réessaie"); return; }
+    if (error || !data) { message("Boutique indisponible, réessaie"); if (creation === true) pushProposer(true); return; }
     monAvatar = data.avatar || {};
     bq = { articles: data.articles, solde: data.solde, essai: { teint: "1", ...monAvatar },
       onglet: monAvatar.teint ? "lunettes" : "moi",        // première visite : on choisit d'abord sa couleur de peau
@@ -2316,7 +2318,7 @@
     if (!a) {
       if (await enregistrerTenue()) {
         message(bq.creation ? "Bienvenue à San Andreas !" : "Tenue enregistrée !");
-        if (bq.creation) $("boutique").classList.add("hidden");
+        if (bq.creation) fermerBoutique();
       }
     }
     else {
@@ -2335,7 +2337,11 @@
     bq.occupe = false; bq.confirmer = false;
     dessinerBoutique();
   });
-  $("bq-fermer").addEventListener("click", () => { if (!bq || !bq.occupe) $("boutique").classList.add("hidden"); });
+  function fermerBoutique() {
+    $("boutique").classList.add("hidden");
+    if (bq && bq.creation) { bq.creation = false; pushProposer(true); }   // fin de l'inscription : choix des notifications
+  }
+  $("bq-fermer").addEventListener("click", () => { if (!bq || !bq.occupe) fermerBoutique(); });
 
   // ===== ÉQUIPES =====
   let monEquipe = null;       // id de l'équipe du joueur (null = pas encore d'équipe)

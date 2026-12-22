@@ -53,10 +53,26 @@ async function afficherNotifications() {
   $("n-activer").classList.toggle("hidden", !pushPossible || refuse || actif);
   $("n-couper").classList.toggle("hidden", !actif);
   $("n-test").classList.toggle("hidden", !actif || !admin);
+  $("n-fermer").textContent = pushPossible && !refuse && !actif ? "Plus tard" : "Fermer";
+}
+
+// Propose les notifications à la fin de l'inscription, et une seule fois par téléphone après une connexion
+// (sur iPhone, l'appli installée est à part de Safari : le joueur s'y reconnecte, c'est là qu'on peut lui demander).
+let pushProposee = false;
+function pushProposer(inscription) {
+  const aInstaller = !pushPossible && surIphone && !pushAppliInstallee;
+  const aDemander = pushPossible && Notification.permission === "default";
+  if (inscription ? !aInstaller && !aDemander : !aDemander || localStorage.getItem("push-propose")) return;
+  localStorage.setItem("push-propose", "1");
+  pushProposee = true;
+  $("n-erreur").textContent = "";
+  $("notifs-modal").classList.remove("hidden");
+  afficherNotifications();
 }
 
 $("menu-notifs").addEventListener("click", () => {
   fermerMenu();
+  pushProposee = false;
   $("n-erreur").textContent = "";
   $("notifs-modal").classList.remove("hidden");
   afficherNotifications();
@@ -81,6 +97,7 @@ $("n-activer").addEventListener("click", () => pushAction("n-activer", async () 
   try { await pushEnregistrer(abonnement); }
   catch (e) { await abonnement.unsubscribe(); throw e; }     // sinon l'écran dirait « activées » à tort
   message("Notifications activées !");
+  if (pushProposee) $("notifs-modal").classList.add("hidden");     // fin de l'inscription : on arrive sur l'accueil
 }));
 
 $("n-couper").addEventListener("click", () => pushAction("n-couper", async () => {
