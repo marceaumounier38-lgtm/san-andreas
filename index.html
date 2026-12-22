@@ -205,6 +205,21 @@
   .coche input { width: 22px; height: 22px; }
   .bas button { min-width: 0; }
 
+  /* ===== ANNONCES ET PROGRAMME ===== */
+  .annonce { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--or); color: var(--nuit); font-size: 18px; font-weight: 700; line-height: 1.3; white-space: pre-line; overflow-wrap: anywhere; }
+  #a-liste .annonce { text-align: left; }
+  #a-liste .petit { margin-top: 8px; }
+  #prochain { display: block; width: 100%; margin-top: 12px; padding: 10px 14px; border: 2px solid rgba(245,233,200,.5); border-radius: 12px; background: rgba(20,8,43,.55); color: var(--creme); font: 500 17px/1.3 "Barlow", sans-serif; text-align: center; cursor: pointer; }
+  /* logo réduit quand il y a une annonce : le bouton de scan reste visible sur les petits écrans */
+  #annonces:not(:empty) ~ .marque { margin-top: 12px; }
+  #annonces:not(:empty) ~ .marque .logo { width: 104px; height: 104px; }
+  #prochain b { color: var(--or); }
+  #vue-programme h3.section { margin: 24px 0 12px; font: 700 20px "Barlow", sans-serif; }
+  #vue-programme .carte { overflow-wrap: anywhere; }
+  #vue-programme .carte.direct { border-color: var(--or); background: rgba(255,208,74,.16); }
+  #vue-programme .carte p.heure { margin: 0 0 4px; color: var(--or); font-weight: 700; opacity: 1; }
+  .champ input[type="datetime-local"] { display: block; min-width: 0; -webkit-appearance: none; appearance: none; color-scheme: dark; font-size: 18px; }
+
   /* ===== AIDE VSS ===== */
   #vue-vss h3.section { margin: 26px 0 12px; font: 700 20px "Barlow", sans-serif; }
   #vue-vss .intro { font-size: 17px; line-height: 1.4; }
@@ -385,6 +400,7 @@
       </button>
       <div class="menu-liste hidden" id="menu-liste" role="menu">
         <button type="button" role="menuitem" id="menu-resto">Menu <small>commander</small></button>
+        <button type="button" role="menuitem" id="menu-programme">Programme <small>semaine</small></button>
         <button type="button" role="menuitem" id="menu-boutique">Boutique <small>mon avatar</small></button>
         <button type="button" role="menuitem" id="menu-equipes">Équipes <small id="menu-equipes-info"></small></button>
         <button type="button" role="menuitem" id="menu-classement">Classement <small>joueurs</small></button>
@@ -398,6 +414,8 @@
 
   <div class="contenu" id="contenu">
   <main id="vue-accueil">
+  <div id="annonces" aria-live="polite"></div>
+  <button type="button" id="prochain" class="hidden"></button>
   <div class="marque">
     <!-- >>> LOGO : pour changer d'image, remplace le fichier logo.png (ou change src ci-dessous) <<< -->
     <img class="logo" src="logo.png" alt="Logo San Andreas">
@@ -433,6 +451,7 @@
     <h2 class="vue-titre">Admin</h2>
     <div class="ligne" id="stats-admin"></div>
     <button type="button" class="scan" id="nouveau-defi">Nouveau défi</button>
+    <div class="actions"><button type="button" class="petit" id="ouvrir-annonces" style="flex:1">Annonces</button><button type="button" class="petit" id="ouvrir-programme" style="flex:1">Programme</button></div>
     <div class="actions" style="margin-bottom:16px"><button type="button" class="petit" id="ouvrir-oubli" style="flex:1">Code oublié : aider un joueur</button></div>
     <div id="liste-admin"></div>
   </main>
@@ -442,6 +461,8 @@
     <div class="onglets" id="menu-onglets"></div>
     <div id="menu-corps"></div>
   </main>
+
+  <main id="vue-programme" class="hidden"><h2 class="vue-titre">Programme</h2><div id="liste-programme"></div></main>
 
   <main id="vue-vss" class="hidden">
     <h2 class="vue-titre">Aide VSS</h2>
@@ -581,6 +602,37 @@
     <div class="actions" style="justify-content:center">
       <button type="button" class="petit" id="v-annuler">Annuler</button>
       <button type="button" class="petit danger hidden" id="v-suppr">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div id="annonces-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Annonces</h2>
+    <div class="champ"><label for="a-texte">Nouvelle annonce</label><textarea id="a-texte" rows="3" maxlength="200" placeholder="Burgers dispo à la Pinède !"></textarea></div>
+    <div class="champ"><label for="a-duree">Affichée pendant</label>
+      <select id="a-duree"><option value="1">1 heure</option><option value="3" selected>3 heures</option><option value="6">6 heures</option><option value="24">24 heures</option><option value="">Jusqu'à sa suppression</option></select></div>
+    <p id="a-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan" id="a-ok">Publier</button>
+    <div id="a-liste"></div>
+    <div class="actions" style="justify-content:center"><button type="button" class="petit" id="a-fermer">Fermer</button></div>
+  </div>
+</div>
+
+<div id="programme-modal" class="modal hidden">
+  <div class="modal-contenu">
+    <h2>Événement</h2>
+    <div class="champ"><label for="p-titre">Titre</label><input id="p-titre" maxlength="80" autocomplete="off"></div>
+    <div class="champ"><label for="p-lieu">Lieu (facultatif)</label><input id="p-lieu" maxlength="80" autocomplete="off"></div>
+    <div class="champ"><label for="p-debut">Début</label><input id="p-debut" type="datetime-local"></div>
+    <div class="champ"><label for="p-fin">Fin (facultatif)</label><input id="p-fin" type="datetime-local"></div>
+    <div class="champ"><label for="p-desc">Détails (facultatif)</label><textarea id="p-desc" rows="3" maxlength="300"></textarea></div>
+    <label class="coche"><input type="checkbox" id="p-visible"> Visible par les joueurs</label>
+    <p id="p-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
+    <button type="button" class="scan" id="p-ok">Enregistrer</button>
+    <div class="actions" style="justify-content:center">
+      <button type="button" class="petit" id="p-annuler">Annuler</button>
+      <button type="button" class="petit danger hidden" id="p-suppr">Supprimer</button>
     </div>
   </div>
 </div>
@@ -756,6 +808,7 @@
     $("rang").textContent = rang ? etiquetteRang(rang) : "-";
     $("solde").textContent = dollars(moi.solde);
     $("niveau").textContent = niveau.nom;
+    afficherInfosAccueil();
   }
 
   // ===== MÉMOIRE COURTE =====
@@ -776,7 +829,7 @@
   const oublierScores = () => oublier("classement", "ma-place", "mosaiques", "equipes");   // après un gain de points
 
   // ===== NAVIGATION ENTRE LES ÉCRANS =====
-  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu", "vss"];
+  const VUES = ["accueil", "defis", "classement", "jeux", "admin", "menu", "programme", "vss"];
   let menuTimer = null;     // rafraîchissement automatique de l'écran Menu
   function aller(vue) {
     clearInterval(menuTimer); menuTimer = null;
@@ -789,6 +842,7 @@
     if (vue === "admin") chargerAdmin();
     if (vue === "jeux") chargerJeux();
     if (vue === "menu") chargerMenu();
+    if (vue === "programme") chargerProgramme();
     if (vue === "vss") chargerVss();
     $("contenu").scrollTop = 0;
   }
@@ -961,6 +1015,147 @@
     $("form-modal").classList.add("hidden");
     oublier("defis", "mosaiques");
     chargerAdmin();
+  });
+
+  // ===== ANNONCES ET PROGRAMME (infos.sql) =====
+  // Une seule requête pour les deux, gardée 1 minute. Les heures affichées et saisies sont toujours celles de Paris.
+  const PARIS = "Europe/Paris";
+  const infos = () => garder("infos", 60, () => db.rpc("infos"));
+  const heureDe = iso => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: PARIS });
+  const jourDe = (iso, style = "long") => new Date(iso).toLocaleDateString("fr-FR", { weekday: style, day: "numeric", month: style, timeZone: PARIS });
+  // format attendu par le champ date : 2027-01-27T18:00
+  const pourChamp = iso => iso ? new Date(iso).toLocaleString("sv-SE", { timeZone: PARIS }).slice(0, 16).replace(" ", "T") : "";
+  // sans heure de fin, on considère qu'un événement dure 2 heures
+  const finDe = e => e.fin ? Date.parse(e.fin) : Date.parse(e.debut) + 2 * 3600 * 1000;
+  const enCours = e => Date.parse(e.debut) <= Date.now() && Date.now() < finDe(e);
+  const annoncesActives = liste => liste.filter(a => !a.fin || Date.parse(a.fin) > Date.now());
+
+  async function afficherInfosAccueil() {
+    const { data, error } = await infos();
+    if (error || !data) return;              // l'accueil reste utilisable sans les annonces
+    $("annonces").replaceChildren(...annoncesActives(data.annonces).map(a => el("p", "annonce", a.texte)));
+    const visibles = data.programme.filter(e => e.visible);
+    const direct = visibles.filter(enCours).pop();      // le dernier commencé
+    const e = direct || visibles.find(x => Date.parse(x.debut) > Date.now());
+    $("prochain").classList.toggle("hidden", !e);
+    if (!e) return;
+    const quand = direct ? "" : (jourDe(e.debut) === jourDe(new Date().toISOString()) ? "aujourd'hui" : jourDe(e.debut, "short")) + " à " + heureDe(e.debut);
+    $("prochain").replaceChildren(el("b", "", direct ? "En ce moment : " : "À suivre : "),
+      [e.titre, quand, e.lieu].filter(Boolean).join(" · ") + " ›");
+  }
+  // Retour dans l'appli : on met à jour les annonces (au plus une requête par minute)
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || $("accueil").classList.contains("hidden") || $("vue-accueil").classList.contains("hidden")) return;
+    afficherInfosAccueil();
+  });
+
+  function carteProgramme(e) {
+    const direct = enCours(e), passe = finDe(e) <= Date.now();
+    const c = el("div", "carte" + (direct ? " direct" : passe || !e.visible ? " fait" : ""));
+    c.append(el("p", "heure", heureDe(e.debut) + (e.fin ? " - " + heureDe(e.fin) : "") + (direct ? " · En ce moment" : passe ? " · Terminé" : "")));
+    c.append(el("h3", "", e.titre + (e.visible ? "" : " (masqué)")));
+    if (e.lieu) c.append(el("p", "", "Lieu : " + e.lieu));
+    if (e.description) c.append(el("p", "", e.description));
+    if (admin) {
+      const actions = el("div", "actions");
+      actions.append(bouton("Modifier", "petit", () => ouvrirEvenement(e)));
+      c.append(actions);
+    }
+    return c;
+  }
+
+  async function chargerProgramme() {
+    const liste = $("liste-programme");
+    liste.replaceChildren(el("p", "vide", "Chargement…"));
+    const { data, error } = await infos();
+    if (error) { liste.replaceChildren(el("p", "vide", "Programme indisponible : " + error.message)); return; }
+    const blocs = admin ? [bouton("Nouvel événement", "scan", () => ouvrirEvenement(null))] : [];
+    if (!data.programme.length) blocs.push(el("p", "vide", "Le programme arrive bientôt !"));
+    let jour = "";
+    data.programme.forEach(e => {
+      const j = jourDe(e.debut);
+      if (j !== jour) { jour = j; blocs.push(el("h3", "section", j[0].toUpperCase() + j.slice(1))); }
+      blocs.push(carteProgramme(e));
+    });
+    liste.replaceChildren(...blocs);
+  }
+  $("menu-programme").addEventListener("click", () => { fermerMenu(); aller("programme"); });
+  $("prochain").addEventListener("click", () => aller("programme"));
+  $("ouvrir-programme").addEventListener("click", () => aller("programme"));
+
+  let evenementEdite = null;
+  function ouvrirEvenement(e) {
+    evenementEdite = e;
+    $("p-titre").value = e ? e.titre : "";
+    $("p-lieu").value = e ? e.lieu : "";
+    $("p-debut").value = e ? pourChamp(e.debut) : "";
+    $("p-fin").value = e ? pourChamp(e.fin) : "";
+    $("p-desc").value = e ? e.description : "";
+    $("p-visible").checked = e ? e.visible : false;
+    $("p-suppr").classList.toggle("hidden", !e);
+    $("p-erreur").textContent = "";
+    $("programme-modal").classList.remove("hidden");
+  }
+  $("p-annuler").addEventListener("click", () => $("programme-modal").classList.add("hidden"));
+
+  async function finEvenement(nomFonction, parametres) {
+    $("p-ok").disabled = $("p-suppr").disabled = true;
+    const { error } = await db.rpc(nomFonction, parametres);
+    $("p-ok").disabled = $("p-suppr").disabled = false;
+    if (error) { $("p-erreur").textContent = "Erreur : " + error.message; return; }
+    $("programme-modal").classList.add("hidden");
+    oublier("infos");
+    chargerProgramme();
+  }
+  $("p-ok").addEventListener("click", () => {
+    const titre = $("p-titre").value.trim(), debut = $("p-debut").value, fin = $("p-fin").value;
+    if (!titre) { $("p-erreur").textContent = "Le titre est obligatoire."; return; }
+    if (!debut) { $("p-erreur").textContent = "La date de début est obligatoire."; return; }
+    if (fin && fin <= debut) { $("p-erreur").textContent = "La fin doit être après le début."; return; }
+    finEvenement("admin_programme_enregistrer", {
+      p_id: evenementEdite ? evenementEdite.id : null, p_titre: titre, p_lieu: $("p-lieu").value.trim(),
+      p_description: $("p-desc").value.trim(), p_debut: debut, p_fin: fin || null, p_visible: $("p-visible").checked
+    });
+  });
+  $("p-suppr").addEventListener("click", () => {
+    if (confirm("Supprimer cet événement ?")) finEvenement("admin_programme_supprimer", { p_id: evenementEdite.id });
+  });
+
+  async function listerAnnonces() {
+    const { data, error } = await infos();
+    if (error) { $("a-erreur").textContent = "Erreur : " + error.message; return; }
+    $("a-liste").replaceChildren(...annoncesActives(data.annonces).map(a => {
+      const bloc = el("div");
+      bloc.append(el("p", "annonce", a.texte),
+        el("p", "", a.fin ? "Jusqu'au " + jourDe(a.fin, "short") + " à " + heureDe(a.fin) : "Sans limite de durée"),
+        bouton("Supprimer", "petit danger", async () => {
+          if (!confirm("Supprimer cette annonce ?")) return;
+          const { error } = await db.rpc("admin_annonce_supprimer", { p_id: a.id });
+          if (error) { $("a-erreur").textContent = "Erreur : " + error.message; return; }
+          oublier("infos"); listerAnnonces();
+        }));
+      return bloc;
+    }));
+  }
+  $("ouvrir-annonces").addEventListener("click", () => {
+    $("a-erreur").textContent = "";
+    $("a-liste").replaceChildren();
+    oublier("infos");
+    $("annonces-modal").classList.remove("hidden");
+    listerAnnonces();
+  });
+  $("a-fermer").addEventListener("click", () => $("annonces-modal").classList.add("hidden"));
+  $("a-ok").addEventListener("click", async () => {
+    const texte = $("a-texte").value.trim();
+    $("a-erreur").textContent = texte ? "" : "Écris d'abord l'annonce.";
+    if (!texte) return;
+    $("a-ok").disabled = true;
+    const { error } = await db.rpc("admin_annonce_publier", { p_texte: texte, p_heures: parseInt($("a-duree").value, 10) || null });
+    $("a-ok").disabled = false;
+    if (error) { $("a-erreur").textContent = "Erreur : " + error.message; return; }
+    $("a-texte").value = "";
+    message("Annonce publiée !");
+    oublier("infos"); listerAnnonces();
   });
 
   // ===== CODE OUBLIÉ (admin) =====

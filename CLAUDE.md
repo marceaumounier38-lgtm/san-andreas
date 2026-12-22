@@ -41,6 +41,7 @@
 17. `repas_gratuits.sql` (prix des repas bloqué à 0) : après `menu.sql`, à relancer si `menu.sql` est relancé
 18. `vss.sql` (contacts VSS) : après `admin.sql` ; relançable sans perdre les contacts
 19. `code_oublie.sql` (un admin donne un nouveau code) : après `admin.sql` et `equipes.sql`, avant le push ; relançable. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
+20. `infos.sql` (annonces et programme) : après `admin.sql`, avant le push ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -50,6 +51,8 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - **Comptes** : pseudo unique + code à 4 chiffres. Inscription, connexion et déconnexion fonctionnent.
 - **Code oublié** : lien sur l'écran de connexion ; un admin cherche le pseudo (onglet Admin), vérifie l'identité, puis Supabase tire un nouveau code au hasard, affiché une seule fois. Impossible sur un compte admin. Journal dans la table `codes_changes`. Le suffixe du mot de passe est écrit dans `index.html` et `code_oublie.sql` : ils doivent rester identiques.
 - **Accueil** : derniers défis, score du joueur et solde en dollars.
+- **Annonces** : bandeau jaune en haut de l'accueil, publié depuis l'onglet Admin, avec une durée. Lues à l'ouverture et au retour dans l'appli (gardées 1 minute) : pas de notification push.
+- **Programme de la semaine** (menu à 3 tirets) : événements par jour, « En ce moment » ou « À suivre » sur l'accueil. Un événement est **masqué par défaut** : cocher « Visible par les joueurs » pour le publier. Heures toujours en heure de Paris. **Ne pas écrire les vrais événements dans le dépôt, il est public.**
 - **Barre du bas fixe** : Défis, Accueil, Jeux, Musique (+ Admin pour les admins). Elle doit rester fixe sur iPhone (bug déjà corrigé quand elle sautait à chaque changement d'onglet, puis quand un espace apparaissait en dessous : à surveiller).
 - **Défis** : créés par un admin. Un scan de QR code permet soit de **commencer** un défi, soit de le **valider** (ce qui donne les points).
   - Barème : facile = 10, moyen = 25, difficile = 50, très difficile = 100 points.
@@ -61,7 +64,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - **Wordle** sur le vocabulaire West Coast (mots anglais).
   - **San Invaders** : un vrai jeu de tir type Space Invaders en pixel art rétro. Seuils : 350 = 1 pt, 600 = 2, 1000 = 3, 1500 = 4, 2000 = 5.
 - **Monnaie « dollars »** : séparée du classement, **100 points = 1 dollar**.
-- **Menu à 3 tirets** (en haut) : Menu, Boutique, Équipes, Classement, Aide VSS, Se déconnecter.
+- **Menu à 3 tirets** (en haut) : Menu, Programme, Boutique, Équipes, Classement, Aide VSS, Se déconnecter.
 - **Boutique + avatar** : personnage en pixel art en pied, dessiné en code dans `avatar.js` (aucune image). 6 articles : lunettes 0,10 $, bandana 0,20 $, casquette 0,30 $, baskets 0,50 $, maillot de basket à la couleur de l'équipe 0,80 $, jean 1,20 $ (prix provisoires). Peau, coiffure et tenue de départ gratuites. À l'inscription, le joueur choisit son équipe puis son avatar (masculin ou féminin, 4 teintes de peau, coiffure). On essaie avant d'acheter. La tête de l'avatar est dans le classement et dans le rond en haut à droite, qui ouvre la boutique.
 - **Repas** : toujours gratuits (plus de champ prix dans l'espace admin), les dollars ne servent qu'à la boutique.
 - **Équipes** (5) : Las Villas (rose), Las Pinedas (rouge), Las Sdbas (vert), Las Clavieras (bleu), Las Extéas (violet). Popup pour en rejoindre une après l'inscription, ou via le menu.
@@ -121,6 +124,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   | `stock` | 2,66 s | 0 (50 commandes exactement) | stock exact, critère de temps non tenu |
 
   Maximums : processeur 99 %, IOwait 88 %, swap 549 Mo (519 avant le test). Seulement 15 requêtes par seconde en moyenne pendant `melange` : la machine est très probablement en cause, pas l'appli. La limite de l'offre gratuite est entre 200 et 600 joueurs actifs en même temps : ne pas y faire la campagne, ni y refaire de tests.
+- **Avant le palier 1000** : lancer `code_oublie.sql` et `infos.sql` dans le projet test, et ajouter la requête `infos` (ouverture de l'accueil) dans `charge.js`.
 - Sous 1000 joueurs, `melange` ne dure que 5 minutes par défaut : ajouter `-e DUREE_MIN=15`, car le blocage arrive après une dizaine de minutes.
 - **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; ces trois scripts, `repas_gratuits.sql` et `vss.sql` sont aussi lancés dans le projet test (21 décembre). L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
 - Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.
