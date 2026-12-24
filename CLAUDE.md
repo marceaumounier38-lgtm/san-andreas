@@ -95,6 +95,11 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - Choix : nom de domaine (environ 5 à 10 € par an, conseil de Claude, ex. `san-andreas-ales.fr`, qui semblait libre le 22 décembre 2026) ou organisation GitHub gratuite (`san-andreas-ales.github.io`).
   - Ensuite : DNS et GitHub Pages, attendre le HTTPS, puis tester installation, QR code et notification sur iPhone et Android, et le Wi-Fi de l'école (un domaine neuf peut être bloqué).
   - Sur les téléphones déjà équipés : réinstaller l'appli depuis la nouvelle adresse, se reconnecter et réactiver les notifications.
+- [ ] **RAPPEL : tester le scan des mosaïques sur papier** (reporté le 24 décembre 2026 : plus d'encre dans mon imprimante). À faire dès que possible, au plus tard début janvier 2027 ; me le rappeler tant que ce n'est pas fait.
+  - Imprimer les pages 3, 6 et 17 de `essai-mosaiques/selection-a-imprimer.pdf`, en couleur, puis lancer `bash essai-mosaiques/lancer.sh` (port 8090 en Public, à remettre en Private après).
+  - Environ 20 scans par dessin, sur iPhone **et** Android, puis coller les résultats à Claude.
+  - Ensuite : une mosaïque en vrais carreaux début janvier, et décision vers le 10 janvier : au moins 95 % de réussite et aucune confusion, sinon QR code.
+  - `essai-mosaiques/` est ignoré par git, exprès : **ne jamais publier les dessins ni les lieux dans le dépôt, il est public.**
 - [ ] Saisir les 25 membres et les responsables de chaque lieu dans l'appli (☰ > La liste), avec l'accord de ceux qui donnent leur numéro.
 - [ ] Prévenir le groupe : activer les notifications (☰ > Paramètres), et « Prête » = on part livrer.
 - [x] (Fait le 22 décembre 2026) Tester une commande avec livraison sur le vrai Supabase (compte joueur, puis compte admin).

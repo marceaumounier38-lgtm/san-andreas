@@ -3,3 +3,6 @@ jeux.sql
 
 # Clés d'envoi des notifications : la clé privée ne doit jamais être publiée
 cles-push.txt
+
+# Prototype de scan des mosaïques : contient les dessins des invaders (dépôt public)
+essai-mosaiques/
