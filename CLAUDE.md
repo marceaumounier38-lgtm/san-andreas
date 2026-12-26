@@ -47,6 +47,7 @@
 23. `notifications.sql` (notifications push des annonces) : après `infos.sql` ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026 (Edge Function `notifier` déployée aussi), pas dans le projet test ; appli en ligne sur `main` depuis le 22 décembre 2026. À lancer avant les scripts de remise à zéro, qui lisent ses tables
 24. `notifications_commandes.sql` (commande prête ou annulée) : après `notifications.sql` et `menu.sql` ; relançable sans perte. Recoller ensuite `supabase/functions/notifier/index.ts` dans Supabase. Lancé sur la vraie base le 22 décembre 2026 (`notifier` à jour aussi), pas dans le projet test
 25. `liste.sql` (membres de la liste, responsables des livraisons) : après `admin.sql` et `livraison.sql`, avant le push ; relançable sans perte. Lancé sur la vraie base le 22 décembre 2026, pas dans le projet test
+26. `points_mosaiques.sql` (points réglables pour chaque mosaïque) : après `admin.sql` et `suite.sql`, avant le push de l'appli ; relançable sans perte, à relancer si `admin.sql` ou `suite.sql` est relancé. Lancé sur la vraie base le 26 décembre 2026, pas dans le projet test
 
 Ne jamais relancer `monnaie.sql` seul : il remettrait l'ancien calcul du solde (relancer alors `menu.sql` et la suite).
 
@@ -67,7 +68,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - Barème : facile = 10, moyen = 25, difficile = 50, très difficile = 100 points.
   - Anti-fraude : certains QR codes ne sont montrés que par un membre du groupe.
 - **« Mission accomplie »** : écran de fête quand un défi ou une mosaïque est validé (titre gothique, points qui défilent, confettis, vibration sur Android). L'air est original et joué en code : ne pas utiliser les sons de GTA (droits d'auteur). Pas de son si le QR code est ouvert avec l'appareil photo du téléphone.
-- **Mosaïques cachées (« Invaders cachés »)** : QR codes cachés sur le campus, absents de l'onglet Défis, **150 points**, scannables une seule fois par personne. Ce sont des bonus, peu nombreux par rapport aux défis.
+- **Mosaïques cachées (« Invaders cachés »)** : QR codes cachés sur le campus, absents de l'onglet Défis, **50 points pour une petite, 15 pour une grande** (décidé le 26 décembre 2026, 675 points au total ; réglable mosaïque par mosaïque dans l'espace admin, calculé par Supabase), scannables une seule fois par personne. Ce sont des bonus, peu nombreux par rapport aux défis.
 - **Classement** : les **admins n'apparaissent pas**.
 - **Espace admin** : créer, modifier et désactiver les défis, voir les QR codes, statistiques.
 - **Mini-jeux** (moins de points que les défis, scores arrondis, **5 points maximum**) :
@@ -154,7 +155,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   | `stock` | 2,66 s | 0 (50 commandes exactement) | stock exact, critère de temps non tenu |
 
   Maximums : processeur 99 %, IOwait 88 %, swap 549 Mo (519 avant le test). Seulement 15 requêtes par seconde en moyenne pendant `melange` : la machine est très probablement en cause, pas l'appli. La limite de l'offre gratuite est entre 200 et 600 joueurs actifs en même temps : ne pas y faire la campagne, ni y refaire de tests.
-- **Avant le palier 1000** : lancer dans le projet test, dans cet ordre, `code_oublie.sql`, `infos.sql`, `pause_commandes.sql`, `quartiers.sql`, `notifications.sql`, `notifications_commandes.sql` et `liste.sql`. Ajouter dans `charge.js` les requêtes `infos` (ouverture de l'accueil), `guerre_etat` (carte des quartiers), `push_abonner` (une fois par jour et par téléphone abonné) et `mes_responsables` (« Mes commandes », au plus une fois par minute).
+- **Avant le palier 1000** : lancer dans le projet test, dans cet ordre, `code_oublie.sql`, `infos.sql`, `pause_commandes.sql`, `quartiers.sql`, `notifications.sql`, `notifications_commandes.sql`, `liste.sql` et `points_mosaiques.sql`. Ajouter dans `charge.js` les requêtes `infos` (ouverture de l'accueil), `guerre_etat` (carte des quartiers), `push_abonner` (une fois par jour et par téléphone abonné) et `mes_responsables` (« Mes commandes », au plus une fois par minute).
 - Sous 1000 joueurs, `melange` ne dure que 5 minutes par défaut : ajouter `-e DUREE_MIN=15`, car le blocage arrive après une dizaine de minutes.
 - **Pour reprendre** : refaire `melange`, `ouverture` et `stock` à 1000 joueurs sur une machine payante (d'abord Small, 2 Go) avant de s'y fier pour la campagne. `accueil.sql`, `boutique.sql` et `boutique2.sql` sont lancés sur la vraie base (21 décembre) ; ces trois scripts, `repas_gratuits.sql` et `vss.sql` sont aussi lancés dans le projet test (21 décembre). L'appli allégée est en ligne sur `main` depuis le 21 décembre 2026, avant le palier 1000.
 - Le Codespace plafonne à environ 1000 connexions ouvertes : au-delà de 500 joueurs, `charge.js` fait jouer 2 joueurs par connexion.

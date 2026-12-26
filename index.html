@@ -595,9 +595,10 @@
         <option value="moyen">Moyen (25 pts)</option>
         <option value="difficile">Difficile (50 pts)</option>
         <option value="tres_difficile">Très difficile (100 pts)</option>
-        <option value="mosaique">Mosaïque cachée (150 pts, 1 seul scan, invisible)</option>
+        <option value="mosaique">Mosaïque cachée (points au choix, 1 seul scan, invisible)</option>
       </select></div>
-    <div class="champ"><label for="f-duree">Délai minimum entre les 2 scans (secondes)</label><input id="f-duree" type="number" min="0" inputmode="numeric"></div>
+    <div class="champ hidden" id="f-champ-points"><label for="f-points">Points de la mosaïque (petite : 50, grande : 15)</label><input id="f-points" type="number" min="1" max="500" step="1" inputmode="numeric"></div>
+    <div class="champ" id="f-champ-duree"><label for="f-duree">Délai minimum entre les 2 scans (secondes)</label><input id="f-duree" type="number" min="0" inputmode="numeric"></div>
     <label class="coche"><input type="checkbox" id="f-actif"> Défi actif (visible par les joueurs)</label>
     <p id="f-erreur" role="alert" style="min-height:24px;margin-top:12px;color:var(--or);font-weight:700"></p>
     <button type="button" class="scan" id="f-ok">Enregistrer</button>
@@ -995,7 +996,9 @@
       carteMosaique.append(el("h3", "", "Invaders cachés"),
         el("p", "", "Des mosaïques sont cachées sur le campus. Aucun indice : ouvre l'œil et flashe-les avec le bouton rouge !"));
       const pm = el("div", "pied-carte");
-      pm.append(el("span", "badge b-mosaique", "150 pts chacun"), el("span", "", mo.data.trouvees + " / " + mo.data.total + " trouvés"));
+      const { points_min: pMin, points_max: pMax } = mo.data;
+      if (pMax) pm.append(el("span", "badge b-mosaique", pMin === pMax ? pMax + " pts chacun" : "De " + pMin + " à " + pMax + " pts"));
+      pm.append(el("span", "", mo.data.trouvees + " / " + mo.data.total + " trouvés"));
       carteMosaique.append(pm);
     }
     if (!defis.data.length && !carteMosaique) { liste.replaceChildren(el("p", "vide", "Aucun défi pour le moment.")); return; }
@@ -1091,12 +1094,22 @@
   }
   $("qr-fermer").addEventListener("click", () => $("qr-modal").classList.add("hidden"));
 
+  // une mosaïque a ses propres points, mais pas de délai (un seul scan)
+  function adapterFormulaire() {
+    const mosaique = $("f-diff").value === "mosaique";
+    $("f-champ-points").classList.toggle("hidden", !mosaique);
+    $("f-champ-duree").classList.toggle("hidden", mosaique);
+  }
+  $("f-diff").addEventListener("change", adapterFormulaire);
+
   function ouvrirFormulaire(d) {
     defiEdite = d || null;
     $("f-titre").value = d ? d.titre : "";
     $("f-desc").value = d ? (d.description || "") : "";
     $("f-diff").value = d ? d.difficulte : "facile";
     $("f-duree").value = d ? d.duree_min_secondes : 0;
+    $("f-points").value = d && d.difficulte === "mosaique" ? d.points : 50;
+    adapterFormulaire();
     $("f-actif").checked = d ? d.actif : true;
     $("f-suppr").classList.toggle("hidden", !d);
     $("f-erreur").textContent = "";
@@ -1108,9 +1121,12 @@
   $("f-ok").addEventListener("click", async () => {
     const titre = $("f-titre").value.trim();
     if (!titre) { $("f-erreur").textContent = "Le titre est obligatoire."; return; }
+    const mosaique = $("f-diff").value === "mosaique", pts = Number($("f-points").value);
+    if (mosaique && !(Number.isInteger(pts) && pts >= 1 && pts <= 500)) { $("f-erreur").textContent = "Les points doivent être un nombre entier entre 1 et 500."; return; }
     const { error } = await db.rpc("admin_enregistrer_defi", {
       p_id: defiEdite ? defiEdite.id : null, p_titre: titre, p_description: $("f-desc").value.trim(),
-      p_difficulte: $("f-diff").value, p_duree: parseInt($("f-duree").value, 10) || 0, p_actif: $("f-actif").checked
+      p_difficulte: $("f-diff").value, p_duree: parseInt($("f-duree").value, 10) || 0, p_actif: $("f-actif").checked,
+      p_points: mosaique ? pts : null
     });
     if (error) { $("f-erreur").textContent = "Erreur : " + error.message; return; }
     $("form-modal").classList.add("hidden");
