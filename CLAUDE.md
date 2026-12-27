@@ -97,6 +97,8 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
   - Ensuite : DNS et GitHub Pages, attendre le HTTPS, puis tester installation, QR code et notification sur iPhone et Android, et le Wi-Fi de l'école (un domaine neuf peut être bloqué).
   - Sur les téléphones déjà équipés : réinstaller l'appli depuis la nouvelle adresse, se reconnecter et réactiver les notifications.
 - [ ] **RAPPEL : tester le scan des mosaïques sur papier** (reporté le 24 décembre 2026 : plus d'encre dans mon imprimante). À faire dès que possible, au plus tard début janvier 2027 ; me le rappeler tant que ce n'est pas fait.
+  - **Choix du 26 décembre 2026 : on part sur la reconnaissance du dessin**, QR code en plan B jusqu'au résultat. Essai sur écran déjà fait, très bon résultat (dit par moi, chiffres non notés) : il ne reste que le papier, puis les vrais carreaux.
+  - Si c'est validé : dessins dans une table Supabase illisible par les joueurs, comparaison faite par Supabase et non par le téléphone, script SQL des dessins ignoré par git comme `jeux.sql`.
   - Imprimer les pages 3, 6 et 17 de `essai-mosaiques/selection-a-imprimer.pdf`, en couleur, puis lancer `bash essai-mosaiques/lancer.sh` (port 8090 en Public, à remettre en Private après).
   - Environ 20 scans par dessin, sur iPhone **et** Android, puis coller les résultats à Claude.
   - Ensuite : une mosaïque en vrais carreaux début janvier, et décision vers le 10 janvier : au moins 95 % de réussite et aucune confusion, sinon QR code.
@@ -119,7 +121,7 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 - [ ] **Guerre des quartiers** : pour l'essai à 25, baisser `min_actifs`, puis tout remettre à zéro (commandes au début de `quartiers.sql`).
 - [ ] Jeu type **pastèque** (« QS watermelon »), à faire en dernier.
 - [ ] Écrire les **vrais défis** et **imprimer les QR codes**. Je les saisirai directement dans l'appli avec mes collègues ; le délai me paraît large (décidé le 22 décembre 2026).
-  - À décider avec eux : idées et lieux, nombre de défis (conseil de Claude : 20 à 30, plus 5 mosaïques cachées), nombre de membres disponibles chaque jour pour montrer les QR codes de validation.
+  - À décider avec eux : idées et lieux, nombre de défis (conseil de Claude : 20 à 30, plus les 17 mosaïques cachées), nombre de membres disponibles chaque jour pour montrer les QR codes de validation.
   - **Ne jamais écrire les vrais défis dans le dépôt, il est public** : les créer directement dans l'espace admin.
 - [ ] **Offre Supabase Pro, vers le 5 janvier 2027** (25 $ par mois, dont 10 $ de crédit machine) : choisir **Small (2 Go)** à part pour chaque projet, soit environ 30 $ le mois pour la vraie base seule, hors taxes. Le « Spend Cap » ne couvre pas les machines : supprimer `san-andreas-test` dès le palier 1000 réussi. Repasser en gratuit après la campagne, avant le renouvellement (vers le 5 février).
 - [ ] (Idée à étudier) Capacitor pour transformer la web app en vraie application.
