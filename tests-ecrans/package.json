@@ -1,0 +1,6 @@
+{
+  "name": "tests-ecrans",
+  "private": true,
+  "description": "Essai automatique des écrans de San Andreas, avec une fausse base",
+  "dependencies": { "playwright": "1.63.0" }
+}
