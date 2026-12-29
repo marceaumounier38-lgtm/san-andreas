@@ -11,6 +11,7 @@
 - **Reste toujours objectif sur la faisabilité** : si une idée est trop compliquée ou risquée pour la date limite, dis-le clairement.
 - **N'hésite pas à proposer des idées** pour rendre l'appli plus agréable.
 - Réponds en français.
+- Avant un `git push`, lance le subagent `relecteur-securite` (lecture seule) et montre-moi son verdict. S'il est 🔴, ne pousse pas sans mon accord.
 - Avant un `git push`, résume ce qui a changé. Si une étape demande une action dans Supabase (script SQL à lancer), dis-le explicitement et donne l'ordre.
 
 ## Stack technique
