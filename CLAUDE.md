@@ -166,3 +166,4 @@ Tout nouveau changement de base passe par un nouveau script SQL séparé, sans m
 ## Points d'attention
 - En cas d'erreur `git push` « non-fast-forward » : faire d'abord `git pull --rebase`, puis recommencer le push.
 - La logique sensible (attribution des points, scans uniques, statut admin) doit être protégée côté Supabase (règles RLS / fonctions), pas seulement dans le JavaScript.
+- Après une modification de `index.html`, d'un fichier `.js` de l'appli ou d'une fonction SQL qu'elle appelle, lance le subagent `testeur-ecrans` et montre-moi son verdict avant la mise en ligne. S'il est 🔴, ne pousse pas sans mon accord. Il utilise une fausse base (`tests-ecrans/`), jamais la vraie. Nouvel écran ou nouvelle fonction Supabase : ajoute son essai dans `tests-ecrans/essai.js` et sa réponse dans `tests-ecrans/fausse-base.js`, sans vrai nom, numéro ni défi.
